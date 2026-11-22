@@ -1,15 +1,26 @@
-schedule_id,name,notes,interval_miles,interval_months,interval_years,is_active
-1,Oil Change,Scheduled replacement ,5000,0,1,true
-1,Rotate/Balance Tires,Scheduled / condition-based ,5000,0,0,true
-1,Tire replacement,"Inspect regularly, replace as needed - When tread reaches 2/32 inch, damage occurs, or tires age",5000,0,0,true
-1,Wheel alignment,"As needed - Check annually or when replacing tires, after suspension work, or if pulling/uneven wear occurs",0,0,1,true
-1,Air Filter,Scheduled / condition-based ,0,0,1,true
-1,Cabin Filter,"Scheduled / condition-based - Inspect every 12,000-15,000 miles; often replace around 15,000-30,000 miles",15000,0,0,true
-1,Fuel Filter,"Often 30,000-60,000 miles if serviceable; some are designed to last much longer or are not separately replaceable",30000,0,0,true
-1,Braking Serviced,"Inspect about every 5,000-7,500 miles or during tire rotations; replace pads/rotors based on wear",5000,0,1,true
-1,Spark Plugs,"Commonly 30,000-100,000+ miles depending on plug type and engine",30000,0,0,true
-1,Transmission,"Manufacturer-dependent , Often 30,000-60,000 miles for severe use; some vehicles specify longer intervals or no routine service under normal use.",60000,0,0,true
-1,Wiper Blades,"Inspect regularly, replace as needed. When streaking, skipping, or deteriorated",7500,0,0,true
-1,Batteries,Battery dependent - condition based replacement.,7500,0,5,true
-1,Radiator / Cooling System,"Inspect coolant, leaks, hoses, and radiator periodically; coolant replacement often every 5 years or 30,000-100,000+ miles depending on coolant and vehicle",30000,0,0,true
-1,Belts & Hoses,"Inspect at routine services; replace by specified interval if applicable, or when cracked, swollen, frayed, leaking, or worn ",75000,0,0,true
+schedule_id,name,is_active,type,interval_miles,interval_months,notes
+1,Air Conditioner Compressor & coolant,true,I,15000,12,"Inspect A/C compressor operation, refrigerant lines, hoses, connections, and system performance. Check for leaks, unusual noises, and inadequate cooling. Refrigerant service is condition-based; avoid routine recharging unless needed. "
+1,Air Filter,true,R,30000,24,Scheduled / condition-based 
+1,Batteries,true,I,7500,60,Battery dependent - condition based replacement.
+1,Braking Serviced,true,I,48000,24,"Inspect about every 5,000-7,500 miles or during tire rotations; replace pads/rotors based on wear"
+1,Cabin Filter,true,R,30000,24,"Scheduled / condition-based - Inspect every 12,000-15,000 miles; often replace around 15,000-30,000 miles"
+1,Drive Belts,true,I,30000,24,"Inspect at routine services; replace by specified interval if applicable, or when cracked, swollen, frayed, leaking, or worn "
+1,Drive Shaft Dust Boots,true,I,30000,24,"Inspect CV joint and driveshaft boots for cracks, tears, grease leakage, or loose clamps. Replace damaged boots promptly to prevent joint failure. "
+1,Engine Coolant,true,R,30000,24,"Replace at manufacturer-specified intervals. Inspect coolant level, condition, concentration, and signs of contamination or corrosion. Intervals commonly range from 30,000-100,000+ miles depending on coolant type and vehicle. "
+1,Engine Valve Clearance,true,I,60000,48,"nspect and adjust valve clearance according to manufacturer specifications. Commonly checked every 30,000-60,000 miles on engines requiring periodic adjustment. "
+1,Exhaust system heat shield,true,I,30000,24,"Inspect heat shields, exhaust mounting points, and fasteners for corrosion, looseness, damage, or rattling. Repair or replace as needed. "
+1,Front Suspension Ball Joints,true,I,30000,24,"Inspect ball joints for excessive play, worn boots, looseness, or damage. Replace when worn or outside manufacturer specifications. "
+1,Fuel Filter,true,R,60000,48,"Often 30,000-60,000 miles if serviceable; some are designed to last much longer or are not separately replaceable"
+1,Fuel Line & Hoses,true,I,30000,24,"Inspect fuel lines, connections, and hoses for leaks, cracks, corrosion, or deterioration. Replace damaged components immediately. "
+1,Hoses,true,I,60000,48,"Inspect coolant and vacuum hoses for cracks, swelling, leaks, hardening, or deterioration. Replace as needed or according to manufacturer recommendations. "
+1,Idle Speed,true,I,30000,24,"Inspect engine idle speed and stability. Check for rough idling, stalling, or abnormal RPM; adjust or diagnose as needed. Often checked during routine engine maintenance. "
+1,Oil & Filter,true,R,7500,6,Scheduled replacement 
+1,Radiator / Cooling System,true,I,30000,24,"Inspect coolant, leaks, hoses, and radiator periodically; coolant replacement often every 5 years or 30,000-100,000+ miles depending on coolant and vehicle"
+1,Rotate/Balance Tires,true,R,7500,6,Scheduled / condition-based 
+1,Spark Plugs,true,R,30000,24,"Commonly 30,000-100,000+ miles depending on plug type and engine"
+1,Stering Operation & Linkage,true,I,30000,24,"Inspect steering operation, tie rods, steering linkage, boots, and connections for looseness, excessive play, leaks, or damage. Check for unusual noises or steering difficulty. "
+1,Timing Belt,true,I,60000,48,"Replace at manufacturer-specified intervals. Common replacement intervals are 60,000-100,000 miles or 5-10 years. Failure can cause severe engine damage on interference engines. "
+1,Tire replacement,true,I,48000,24,"Inspect regularly, replace as needed - When tread reaches 2/32 inch, damage occurs, or tires age"
+1,Transmission,true,I,60000,0,"Manufacturer-dependent , Often 30,000-60,000 miles for severe use; some vehicles specify longer intervals or no routine service under normal use."
+1,Wheel alignment,true,I,48000,24,"As needed - Check annually or when replacing tires, after suspension work, or if pulling/uneven wear occurs"
+1,Wiper Blades,true,I,7500,6,"Inspect regularly, replace as needed. When streaking, skipping, or deteriorated"
