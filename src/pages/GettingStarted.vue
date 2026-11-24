@@ -39,16 +39,13 @@
                 type="radio"
                 :disable="loading || savingPreferences || !profileReady"
               />
-              <q-banner v-if="preferenceError" class="bg-negative text-white q-mt-sm" rounded>
-                {{ preferenceError }}
-              </q-banner>
               <q-btn
                 class="q-mt-sm"
                 color="primary"
                 label="Save tracking preferences"
                 :loading="savingPreferences"
                 :disable="loading || !profileReady"
-                @click="saveTrackingPreferences"
+                @click="openPreferencesConfirmation"
               />
             </div>
             <q-btn
@@ -60,6 +57,34 @@
             />
           </q-step>
         </q-stepper>
+
+        <q-dialog v-model="confirmPreferencesOpen" :persistent="savingPreferences">
+          <q-card style="max-width: 450px">
+            <q-card-section class="text-h6">Confirm Preferences</q-card-section>
+            <q-card-section>
+              You can change your tracking preferences in the <strong>Preferences</strong> section
+              of your <strong>Profile</strong> page.
+            </q-card-section>
+            <q-card-section v-if="preferenceError">
+              <q-banner class="bg-negative text-white" rounded>{{ preferenceError }}</q-banner>
+            </q-card-section>
+            <q-card-actions align="right">
+              <q-btn
+                flat
+                label="Cancel"
+                color="primary"
+                :disable="savingPreferences"
+                @click="confirmPreferencesOpen = false"
+              />
+              <q-btn
+                label="Save current tracking preferences"
+                color="primary"
+                :loading="savingPreferences"
+                @click="saveTrackingPreferences"
+              />
+            </q-card-actions>
+          </q-card>
+        </q-dialog>
 
         <div class="row justify-end q-mt-md">
           <q-btn
@@ -102,6 +127,7 @@ const maintenanceEnabled = ref(true)
 const preferencesComplete = ref(false)
 const trackingPreference = ref('both')
 const savingPreferences = ref(false)
+const confirmPreferencesOpen = ref(false)
 const preferenceError = ref('')
 const profileReady = ref(false)
 const currentStep = ref(1)
@@ -272,6 +298,11 @@ async function loadSetup() {
   }
 }
 
+function openPreferencesConfirmation() {
+  preferenceError.value = ''
+  confirmPreferencesOpen.value = true
+}
+
 async function saveTrackingPreferences() {
   preferenceError.value = ''
   savingPreferences.value = true
@@ -284,6 +315,7 @@ async function saveTrackingPreferences() {
       preferenceError.value = profileStore.error || 'Unable to save tracking preferences.'
       return
     }
+    confirmPreferencesOpen.value = false
     await loadSetup()
   } finally {
     savingPreferences.value = false
