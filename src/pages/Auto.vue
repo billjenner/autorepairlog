@@ -136,11 +136,17 @@
                   <q-input
                     v-model="form.purchase_mileage"
                     type="number"
-                    label="Purchase mileage"
+                    label="Purchase / starting mileage"
                     filled
                     dense
                     min="0"
                     step="1"
+                    :rules="[
+                      (value) =>
+                        !!editingAutoId ||
+                        isValidStartingMileage(value) ||
+                        'Enter starting mileage of zero or more.',
+                    ]"
                   />
                 </div>
                 <div class="col-12 col-sm-3 offset-sm-6">
@@ -150,6 +156,12 @@
                     label="Latest mileage date"
                     filled
                     dense
+                    :rules="[
+                      (value) =>
+                        (!!editingAutoId && !hasMileageValue(form.latest_mileage)) ||
+                        !!value ||
+                        'Latest mileage date is required.',
+                    ]"
                   />
                 </div>
                 <div class="col-12 col-sm-3">
@@ -161,6 +173,12 @@
                     dense
                     min="0"
                     step="1"
+                    :rules="[
+                      (value) =>
+                        !!editingAutoId ||
+                        isValidStartingMileage(value) ||
+                        'Enter latest mileage of zero or more.',
+                    ]"
                   />
                 </div>
 
@@ -346,6 +364,7 @@ import { useMileageStore } from '@/stores/mileage'
 import { useProfileStore } from '@/stores/profile'
 import { useUsersStore } from '@/stores/users'
 import { notifySuccess } from '../utils/notify'
+import { hasMileageValue, isValidStartingMileage } from '../utils/autoMileage'
 
 defineProps({
   embedded: {
