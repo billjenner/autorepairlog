@@ -218,6 +218,7 @@
                 type="submit"
                 color="primary"
                 :label="editingAutoId ? 'Update auto' : 'Save auto'"
+                class="q-mr-md"
                 :loading="autoStore.loading"
               />
             </div>
