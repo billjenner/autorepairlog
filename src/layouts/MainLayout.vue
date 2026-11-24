@@ -463,10 +463,36 @@ const showInstallDialog = ref(false)
 const showSignOutDialog = ref(false)
 const showOfflineDialog = ref(false)
 const setupIncomplete = ref(null)
+const setupRevision = ref(0)
 const navAvailability = ref({ ...EMPTY_AVAILABILITY })
 let navCheckId = 0
 let navUserId = null
 let setupCheckId = 0
+
+for (const [store, actions] of [
+  [useAutoStore(), ['createAuto', 'updateAuto', 'deleteAuto']],
+  [useMileageStore(), ['createMileage', 'updateMileage', 'deleteMileage']],
+  [
+    useScheduleStore(),
+    [
+      'createSchedule',
+      'updateSchedule',
+      'deleteSchedule',
+      'deleteService',
+      'updateServiceLastValues',
+    ],
+  ],
+  [serviceStore, ['createService', 'updateService', 'deleteService']],
+  [profileStore, ['saveProfile', 'saveTrackingPreferences']],
+]) {
+  store.$onAction(({ name, after }) => {
+    if (actions.includes(name)) {
+      after((result) => {
+        if (result) setupRevision.value++
+      })
+    }
+  })
+}
 
 const isLoggedIn = computed(() => Boolean(usersStore.currentUser && usersStore.currentUser.email))
 const navVisible = computed(() =>
@@ -529,18 +555,18 @@ function buttonStyle(path) {
     return { backgroundColor: 'var(--q-accent)' }
   }
 
-  function handleSetupProgress({ userId, incomplete }) {
-    if (usersStore.currentUser?.user_id === userId && route.path === '/setup') {
-      setupCheckId++
-      setupIncomplete.value = incomplete
-    }
-  }
-
   if (hoveredPath.value === path) {
     return { backgroundColor: 'var(--q-warning)' }
   }
 
   return { backgroundColor: 'var(--q-secondary)' }
+}
+
+function handleSetupProgress({ userId, incomplete }) {
+  if (usersStore.currentUser?.user_id === userId && route.path === '/setup') {
+    setupCheckId++
+    setupIncomplete.value = incomplete
+  }
 }
 
 async function refreshNavAvailability() {
@@ -694,7 +720,7 @@ watch(
 )
 
 watch(
-  () => [route.path, usersStore.currentUser?.user_id],
+  () => [route.path, usersStore.currentUser?.user_id, setupRevision.value],
   async ([path, userId], previous = []) => {
     const checkId = ++setupCheckId
     if (userId !== previous[1]) {
@@ -730,6 +756,7 @@ watch(
         return
       }
 
+      // Checklist reads must not replace the data displayed by the active page.
       const setupPinia = createPinia()
       const progress = await loadSetupProgress(profile, {
         autoStore: useAutoStore(setupPinia),

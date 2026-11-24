@@ -114,10 +114,3 @@ export function getSetupSteps(progress) {
 
   return steps
 }
-
-export async function redirectToSetupIfNeeded(profile, stores, router, isCurrent) {
-  const progress = await loadSetupProgress(profile, stores)
-  if (isCurrent() && getSetupSteps(progress).some((step) => !step.complete)) {
-    await router.push('/setup')
-  }
-}
