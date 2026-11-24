@@ -25,9 +25,10 @@
             :done-icon="step.id === 7 ? 'check_circle' : undefined"
             :active-color="step.id === 7 ? 'positive' : undefined"
             :done-color="step.id === 7 ? 'positive' : undefined"
+            :class="{ 'setup-complete-step': step.id === 7 }"
           >
             <p class="q-mb-sm">{{ step.description }}</p>
-            <div class="row items-center q-gutter-sm">
+            <div v-if="step.id !== 7" class="row items-center q-gutter-sm">
               <q-icon
                 :name="step.complete ? 'check_circle' : 'radio_button_unchecked'"
                 :color="step.complete ? 'positive' : 'warning'"
@@ -243,3 +244,14 @@ async function saveTrackingPreferences() {
 
 onMounted(loadSetup)
 </script>
+
+<style scoped>
+.setup-complete-step :deep(.q-stepper__dot) {
+  background: transparent;
+}
+
+.setup-complete-step :deep(.q-stepper__dot span) {
+  color: var(--q-positive);
+  font-size: 24px;
+}
+</style>
