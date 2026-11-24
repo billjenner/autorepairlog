@@ -107,6 +107,7 @@
                 type="submit"
                 color="primary"
                 label="Save profile"
+                class="q-mr-md"
                 :loading="loading"
                 :disable="!usersStore.currentUser"
               />
