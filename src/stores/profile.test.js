@@ -6,9 +6,10 @@ import { createServer } from 'vite'
 test('profile payload preserves explicit tracking preferences without overwriting omitted fields', async () => {
   const server = await createServer({
     configFile: false,
-    server: { middlewareMode: true },
+    server: { middlewareMode: true, hmr: false },
     appType: 'custom',
   })
+
   try {
     const { useProfileStore } = await server.ssrLoadModule('/src/stores/profile.js')
     setActivePinia(createPinia())
@@ -37,5 +38,100 @@ test('profile payload preserves explicit tracking preferences without overwritin
     })
   } finally {
     await server.close()
+  }
+})
+
+test('tracking preferences are confirmed only with a successful profile update', async () => {
+  const calls = []
+  let response = null
+  const client = {
+    from(table) {
+      calls.push(['from', table])
+      return {
+        update(payload) {
+          calls.push(['update', payload])
+          return this
+        },
+        eq(field, value) {
+          calls.push(['eq', field, value])
+          return this
+        },
+        select() {
+          return this
+        },
+        single() {
+          return Promise.resolve(response)
+        },
+      }
+    },
+  }
+  globalThis.__profileTestClient = client
+  const server = await createServer({
+    configFile: false,
+    server: { middlewareMode: true, hmr: false },
+    appType: 'custom',
+    plugins: [
+      {
+        name: 'profile-test-client',
+        enforce: 'pre',
+        resolveId(id) {
+          if (id.replaceAll('\\', '/').endsWith('/lib/supabase')) {
+            return '\0profile-test-client'
+          }
+        },
+        load(id) {
+          if (id === '\0profile-test-client') {
+            return 'export const supabase = globalThis.__profileTestClient'
+          }
+        },
+      },
+    ],
+  })
+  try {
+    const { useProfileStore } = await server.ssrLoadModule('/src/stores/profile.js')
+    setActivePinia(createPinia())
+    const store = useProfileStore()
+    for (const [choice, fuel, maintenance] of [
+      ['fuel', true, false],
+      ['maintenance', false, true],
+      ['both', true, true],
+    ]) {
+      calls.length = 0
+      const saved = {
+        user_id: 'user-1',
+        use_fuel_tracking: fuel,
+        use_maintenance_tracking: maintenance,
+        tracking_preferences_confirmed: true,
+      }
+      response = { data: saved, error: null }
+      assert.deepEqual(await store.saveTrackingPreferences('user-1', choice), saved)
+      assert.deepEqual(calls, [
+        ['from', 'profile'],
+        [
+          'update',
+          {
+            use_fuel_tracking: fuel,
+            use_maintenance_tracking: maintenance,
+            tracking_preferences_confirmed: true,
+          },
+        ],
+        ['eq', 'user_id', 'user-1'],
+      ])
+      assert.deepEqual(store.currentProfile, saved)
+    }
+
+    calls.length = 0
+    const previousProfile = store.currentProfile
+    assert.equal(await store.saveTrackingPreferences('user-1', null), null)
+    assert.match(store.error, /Choose/)
+    assert.deepEqual(calls, [])
+
+    response = { data: null, error: new Error('Database unavailable') }
+    assert.equal(await store.saveTrackingPreferences('user-1', 'fuel'), null)
+    assert.equal(store.error, 'Database unavailable')
+    assert.deepEqual(store.currentProfile, previousProfile)
+  } finally {
+    await server.close()
+    delete globalThis.__profileTestClient
   }
 })

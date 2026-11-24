@@ -111,6 +111,48 @@ export const useProfileStore = defineStore('Profile', {
       }
     },
 
+    async saveTrackingPreferences(userId, preference) {
+      this.error = null
+      if (!supabase) {
+        this.error = 'Supabase client is not configured.'
+        return null
+      }
+      if (!userId) {
+        this.error = 'No current user is available.'
+        return null
+      }
+      if (!['fuel', 'maintenance', 'both'].includes(preference)) {
+        this.error = 'Choose a tracking preference.'
+        return null
+      }
+
+      try {
+        const { data, error } = await supabase
+          .from('profile')
+          .update({
+            use_fuel_tracking: preference === 'fuel' || preference === 'both',
+            use_maintenance_tracking: preference === 'maintenance' || preference === 'both',
+            tracking_preferences_confirmed: true,
+          })
+          .eq('user_id', userId)
+          .select()
+          .single()
+
+        if (error) {
+          this.error = error.message
+          return null
+        }
+
+        this.currentProfile = data
+        this.profile = this.profile.filter((item) => item.user_id !== userId)
+        this.profile.unshift(data)
+        return data
+      } catch (error) {
+        this.error = error?.message || 'Unable to save tracking preferences.'
+        return null
+      }
+    },
+
     async saveProfile(userId, profile = {}) {
       this.error = null
 

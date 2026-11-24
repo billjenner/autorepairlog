@@ -31,6 +31,26 @@
               />
               <span>{{ step.complete ? 'Complete' : 'Needs attention' }}</span>
             </div>
+            <div v-if="step.id === 3" class="q-mt-md">
+              <div>Do you wish to track Fuel Consumption, Inspections and Repairs, or both?</div>
+              <q-option-group
+                v-model="trackingPreference"
+                :options="trackingOptions"
+                type="radio"
+                :disable="loading || savingPreferences || !profileReady"
+              />
+              <q-banner v-if="preferenceError" class="bg-negative text-white q-mt-sm" rounded>
+                {{ preferenceError }}
+              </q-banner>
+              <q-btn
+                class="q-mt-sm"
+                color="primary"
+                label="Save tracking preferences"
+                :loading="savingPreferences"
+                :disable="loading || !profileReady"
+                @click="saveTrackingPreferences"
+              />
+            </div>
             <q-btn
               v-if="step.to"
               class="q-mt-md"
@@ -47,6 +67,7 @@
             color="secondary"
             label="Refresh checklist"
             :loading="loading"
+            :disable="savingPreferences"
             @click="loadSetup"
           />
         </div>
@@ -78,7 +99,18 @@ const hasMileage = ref(false)
 const hasSchedule = ref(false)
 const services = ref([])
 const maintenanceEnabled = ref(true)
+const preferencesComplete = ref(false)
+const trackingPreference = ref('both')
+const savingPreferences = ref(false)
+const preferenceError = ref('')
+const profileReady = ref(false)
 const currentStep = ref(1)
+
+const trackingOptions = [
+  { label: 'Fuel Consumption', value: 'fuel' },
+  { label: 'Inspections and Repairs', value: 'maintenance' },
+  { label: 'Both', value: 'both' },
+]
 
 const steps = computed(() => {
   const setupSteps = [
@@ -103,10 +135,8 @@ const steps = computed(() => {
     {
       id: 3,
       title: 'Choose your tracking preferences',
-      description: 'Review your preferences to use fuel tracking, maintenance tracking, or both.',
-      complete: true,
-      to: '/profile',
-      action: 'Review Profile',
+      description: 'Choose which activities you want to track. You can change these in Profile.',
+      complete: preferencesComplete.value,
     },
   ]
 
@@ -158,6 +188,8 @@ function hasMileageValue(value) {
 }
 
 async function loadSetup() {
+  profileReady.value = false
+  preferencesComplete.value = false
   const userId = usersStore.currentUser?.user_id
   if (!userId) {
     loadError.value = 'Sign in to check your setup.'
@@ -177,6 +209,20 @@ async function loadSetup() {
     }
 
     maintenanceEnabled.value = profile.use_maintenance_tracking !== false
+    preferencesComplete.value = profile.tracking_preferences_confirmed === true
+    if (preferencesComplete.value) {
+      trackingPreference.value =
+        profile.use_fuel_tracking && profile.use_maintenance_tracking
+          ? 'both'
+          : profile.use_fuel_tracking
+            ? 'fuel'
+            : profile.use_maintenance_tracking
+              ? 'maintenance'
+              : null
+    } else {
+      trackingPreference.value = 'both'
+    }
+    profileReady.value = true
     const autos = await autoStore.loadAuto(profile.profile_id)
     if (autoStore.error) {
       loadError.value = `Unable to load associated autos: ${autoStore.error}`
@@ -223,6 +269,24 @@ async function loadSetup() {
     currentStep.value = firstIncomplete?.id ?? steps.value[steps.value.length - 1].id
   } finally {
     loading.value = false
+  }
+}
+
+async function saveTrackingPreferences() {
+  preferenceError.value = ''
+  savingPreferences.value = true
+  try {
+    const saved = await profileStore.saveTrackingPreferences(
+      usersStore.currentUser?.user_id,
+      trackingPreference.value,
+    )
+    if (!saved) {
+      preferenceError.value = profileStore.error || 'Unable to save tracking preferences.'
+      return
+    }
+    await loadSetup()
+  } finally {
+    savingPreferences.value = false
   }
 }
 

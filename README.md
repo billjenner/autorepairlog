@@ -67,6 +67,10 @@ By combining historical records with mileage-based and calendar-based estimates,
 
 ### ⚙️ Profile preferences and sharing
 
+- In Getting started, choose fuel tracking, inspections and repairs, or both (the default), and
+  save the choice to complete the tracking preferences step. Deploy
+  [tracking-preferences-confirmation.sql](src/sql/tracking-preferences-confirmation.sql) before
+  deploying the app; existing profiles must also confirm their choice.
 - Turn fuel tracking and maintenance tracking on or off in Profile. Disabling maintenance tracking
   hides its pages and Dashboard Alerts and stops maintenance notifications; disabling fuel tracking
   hides Fuel navigation.
