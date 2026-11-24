@@ -24,6 +24,18 @@
 
         <template v-if="!$q.screen.lt.md">
           <q-btn
+            v-if="isLoggedIn && route.path !== '/login'"
+            flat
+            icon="checklist"
+            label="Getting Started"
+            to="/setup"
+            class="q-mx-xs"
+            style="min-width: 117px; font-size: 0.6rem"
+            :style="buttonStyle('/setup')"
+            @mouseover="hoveredPath = '/setup'"
+            @mouseleave="hoveredPath = null"
+          />
+          <q-btn
             v-if="navVisible['/dashboard']"
             flat
             icon="dashboard"
@@ -417,9 +429,13 @@ import { useQuasar } from 'quasar'
 import { useRoute, useRouter } from 'vue-router'
 import { useUsersStore } from '@/stores/users'
 import { useProfileStore } from '@/stores/profile'
+import { useAutoStore } from '@/stores/auto'
+import { useMileageStore } from '@/stores/mileage'
+import { useScheduleStore } from '@/stores/schedule'
 import { useServiceStore } from '@/stores/service'
 import OfflineConnectionCard from '@/components/OfflineConnectionCard.vue'
 import { checkLoginBusinessRules } from '@/utils/rules'
+import { redirectToSetupIfNeeded } from '@/utils/gettingStarted'
 import { checkServiceNotifications } from '@/utils/notifications'
 import {
   EMPTY_AVAILABILITY,
@@ -434,6 +450,9 @@ const route = useRoute()
 const hoveredPath = ref(null)
 const usersStore = useUsersStore()
 const profileStore = useProfileStore()
+const autoStore = useAutoStore()
+const mileageStore = useMileageStore()
+const scheduleStore = useScheduleStore()
 const serviceStore = useServiceStore()
 const router = useRouter()
 const leftDrawerOpen = ref(false)
@@ -684,6 +703,16 @@ watch(
         profileStore.error,
         router,
         profile?.use_maintenance_tracking !== false,
+      )
+      if (!profile || path === '/setup' || usersStore.currentUser?.user_id !== userId) {
+        return
+      }
+
+      await redirectToSetupIfNeeded(
+        profile,
+        { autoStore, mileageStore, serviceStore, scheduleStore },
+        router,
+        () => usersStore.currentUser?.user_id === userId && route.path === path,
       )
     } catch (error) {
       console.error('[MainLayout] business rules check failed:', error)

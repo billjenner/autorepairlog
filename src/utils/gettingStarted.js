@@ -1,0 +1,123 @@
+function hasValue(service) {
+  const miles = service.last_miles
+  return (
+    (miles !== null && miles !== undefined && miles !== '' && !Number.isNaN(Number(miles))) ||
+    Boolean(service.last_date)
+  )
+}
+
+function hasMileageValue(value) {
+  return value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value))
+}
+
+export async function loadSetupProgress(
+  profile,
+  { autoStore, mileageStore, serviceStore, scheduleStore },
+) {
+  const autos = await autoStore.loadAuto(profile.profile_id)
+  if (autoStore.error) throw new Error(`Unable to load associated autos: ${autoStore.error}`)
+
+  const mileageRecords = await mileageStore.loadMileage(autos.map((auto) => auto.auto_id))
+  if (mileageStore.error) {
+    throw new Error(`Unable to load mileage records: ${mileageStore.error}`)
+  }
+
+  const progress = {
+    hasAuto: autos.length > 0,
+    hasMileage: autos.some((auto) => {
+      const autoRecords = mileageRecords.filter((record) => record.auto_id === auto.auto_id)
+      const hasInitial = hasMileageValue(auto.purchase_mileage) || autoRecords.length > 0
+      return hasInitial && autoRecords.length > 0
+    }),
+    preferencesComplete: profile.tracking_preferences_confirmed === true,
+    maintenanceEnabled: profile.use_maintenance_tracking !== false,
+    hasSchedule: false,
+    services: [],
+  }
+
+  if (progress.maintenanceEnabled) {
+    const [scheduleOptions, schedules] = await Promise.all([
+      serviceStore.loadScheduleOptions({ profileId: profile.profile_id }),
+      scheduleStore.loadSchedules({ profileId: profile.profile_id }),
+    ])
+    if (serviceStore.error) throw new Error(`Unable to load schedules: ${serviceStore.error}`)
+    if (scheduleStore.error) {
+      throw new Error(`Unable to load scheduled services: ${scheduleStore.error}`)
+    }
+
+    progress.hasSchedule = scheduleOptions.length > 0
+    const scheduleIds = new Set(scheduleOptions.map((schedule) => String(schedule.schedule_id)))
+    progress.services = schedules
+      .filter((schedule) => scheduleIds.has(String(schedule.schedule_id)))
+      .flatMap((schedule) => schedule.service || [])
+  }
+
+  return progress
+}
+
+export function getSetupSteps(progress) {
+  const steps = [
+    {
+      id: 1,
+      title: 'Set up an auto',
+      description:
+        'Add an auto to your profile, or make sure an auto shared with you is available here.',
+      complete: progress.hasAuto,
+      to: '/auto',
+      action: 'Go to Autos',
+    },
+    {
+      id: 2,
+      title: 'Record initial and latest mileage',
+      description:
+        'At least one associated auto needs an initial mileage and an active latest mileage record.',
+      complete: progress.hasMileage,
+      to: '/auto',
+      action: 'Add mileage in Autos',
+    },
+    {
+      id: 3,
+      title: 'Choose your tracking preferences',
+      description: 'Choose which activities you want to track. You can change these in Profile.',
+      complete: progress.preferencesComplete,
+    },
+  ]
+
+  if (progress.maintenanceEnabled) {
+    steps.push(
+      {
+        id: 4,
+        title: 'Create a schedule',
+        description: 'Create at least one schedule for an auto associated with your profile.',
+        complete: progress.hasSchedule,
+        to: '/schedule',
+        action: 'Go to Schedules',
+      },
+      {
+        id: 5,
+        title: 'Record a last service',
+        description: 'Enter the last mileage or date for at least one scheduled service.',
+        complete: progress.services.some(hasValue),
+        to: '/schedule',
+        action: 'Update Last Service',
+      },
+      {
+        id: 6,
+        title: 'Complete service history',
+        description: 'Enter a last mileage or date for every active scheduled service.',
+        complete: progress.services.length > 0 && progress.services.every(hasValue),
+        to: '/schedule',
+        action: 'Review Services',
+      },
+    )
+  }
+
+  return steps
+}
+
+export async function redirectToSetupIfNeeded(profile, stores, router, isCurrent) {
+  const progress = await loadSetupProgress(profile, stores)
+  if (isCurrent() && getSetupSteps(progress).some((step) => !step.complete)) {
+    await router.push('/setup')
+  }
+}

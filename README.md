@@ -71,6 +71,8 @@ By combining historical records with mileage-based and calendar-based estimates,
   save the choice to complete the tracking preferences step. Deploy
   [tracking-preferences-confirmation.sql](src/sql/tracking-preferences-confirmation.sql) before
   deploying the app; existing profiles must also confirm their choice.
+- After sign-in, an incomplete checklist opens automatically. Getting Started also remains available
+  from the navigation menu so the checklist can be revisited.
 - Turn fuel tracking and maintenance tracking on or off in Profile. Disabling maintenance tracking
   hides its pages and Dashboard Alerts and stops maintenance notifications; disabling fuel tracking
   hides Fuel navigation.
