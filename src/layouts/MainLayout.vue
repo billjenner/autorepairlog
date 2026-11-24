@@ -24,7 +24,7 @@
 
         <template v-if="!$q.screen.lt.md">
           <q-btn
-            v-if="isLoggedIn && route.path !== '/login'"
+            v-if="isLoggedIn && route.path !== '/login' && setupIncomplete === true"
             flat
             icon="checklist"
             label="Getting Started"
@@ -372,7 +372,11 @@
     <q-page-container>
       <router-view v-slot="{ Component, route: currentRoute }">
         <transition name="screen-fade" mode="out-in">
-          <component :is="Component" :key="currentRoute.path" />
+          <component
+            :is="Component"
+            :key="currentRoute.path"
+            @setup-progress="handleSetupProgress"
+          />
         </transition>
       </router-view>
     </q-page-container>
@@ -425,6 +429,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { createPinia } from 'pinia'
 import { useQuasar } from 'quasar'
 import { useRoute, useRouter } from 'vue-router'
 import { useUsersStore } from '@/stores/users'
@@ -435,7 +440,7 @@ import { useScheduleStore } from '@/stores/schedule'
 import { useServiceStore } from '@/stores/service'
 import OfflineConnectionCard from '@/components/OfflineConnectionCard.vue'
 import { checkLoginBusinessRules } from '@/utils/rules'
-import { redirectToSetupIfNeeded } from '@/utils/gettingStarted'
+import { getSetupSteps, loadSetupProgress } from '@/utils/gettingStarted'
 import { checkServiceNotifications } from '@/utils/notifications'
 import {
   EMPTY_AVAILABILITY,
@@ -450,9 +455,6 @@ const route = useRoute()
 const hoveredPath = ref(null)
 const usersStore = useUsersStore()
 const profileStore = useProfileStore()
-const autoStore = useAutoStore()
-const mileageStore = useMileageStore()
-const scheduleStore = useScheduleStore()
 const serviceStore = useServiceStore()
 const router = useRouter()
 const leftDrawerOpen = ref(false)
@@ -460,9 +462,11 @@ const deferredInstallPrompt = ref(null)
 const showInstallDialog = ref(false)
 const showSignOutDialog = ref(false)
 const showOfflineDialog = ref(false)
+const setupIncomplete = ref(null)
 const navAvailability = ref({ ...EMPTY_AVAILABILITY })
 let navCheckId = 0
 let navUserId = null
+let setupCheckId = 0
 
 const isLoggedIn = computed(() => Boolean(usersStore.currentUser && usersStore.currentUser.email))
 const navVisible = computed(() =>
@@ -523,6 +527,13 @@ async function navigateAndClose(path) {
 function buttonStyle(path) {
   if (route.path === path) {
     return { backgroundColor: 'var(--q-accent)' }
+  }
+
+  function handleSetupProgress({ userId, incomplete }) {
+    if (usersStore.currentUser?.user_id === userId && route.path === '/setup') {
+      setupCheckId++
+      setupIncomplete.value = incomplete
+    }
   }
 
   if (hoveredPath.value === path) {
@@ -683,39 +694,58 @@ watch(
 )
 
 watch(
-  () => [route.path, usersStore.loginChecksPending],
-  async ([path, pending]) => {
-    if (path === '/login' || !pending) {
+  () => [route.path, usersStore.currentUser?.user_id],
+  async ([path, userId], previous = []) => {
+    const checkId = ++setupCheckId
+    if (userId !== previous[1]) {
+      setupIncomplete.value = null
+    }
+    if (!userId || path === '/login') {
       return
     }
 
-    usersStore.loginChecksPending = false
-    const userId = usersStore.currentUser?.user_id
-    if (!userId) {
-      return
-    }
-
-    const profile = await profileStore.loadCurrentProfile(userId)
+    const pending = usersStore.loginChecksPending
+    if (pending) usersStore.loginChecksPending = false
+    const isCurrent = () =>
+      checkId === setupCheckId &&
+      usersStore.currentUser?.user_id === userId &&
+      route.path === path
     try {
-      await checkLoginBusinessRules(
-        $q,
-        profile?.profile_id,
-        profileStore.error,
-        router,
-        profile?.use_maintenance_tracking !== false,
-      )
-      if (!profile || path === '/setup' || usersStore.currentUser?.user_id !== userId) {
+      const profile = await profileStore.loadCurrentProfile(userId)
+      if (!isCurrent()) return
+
+      if (pending) {
+        await checkLoginBusinessRules(
+          $q,
+          profile?.profile_id,
+          profileStore.error,
+          router,
+          profile?.use_maintenance_tracking !== false,
+        )
+      }
+      if (!isCurrent()) return
+      if (!profile) {
+        if (profileStore.error) throw new Error(profileStore.error)
+        setupIncomplete.value = true
         return
       }
 
-      await redirectToSetupIfNeeded(
-        profile,
-        { autoStore, mileageStore, serviceStore, scheduleStore },
-        router,
-        () => usersStore.currentUser?.user_id === userId && route.path === path,
-      )
+      const setupPinia = createPinia()
+      const progress = await loadSetupProgress(profile, {
+        autoStore: useAutoStore(setupPinia),
+        mileageStore: useMileageStore(setupPinia),
+        serviceStore: useServiceStore(setupPinia),
+        scheduleStore: useScheduleStore(setupPinia),
+      })
+      if (!isCurrent()) return
+
+      setupIncomplete.value = getSetupSteps(progress).some((step) => !step.complete)
+      if (pending && setupIncomplete.value && path !== '/setup') {
+        await router.push('/setup')
+      }
     } catch (error) {
-      console.error('[MainLayout] business rules check failed:', error)
+      if (!isCurrent()) return
+      console.error('[MainLayout] setup check failed:', error)
       $q.notify({
         type: 'negative',
         message: 'Unable to check your setup. Please try again later.',
@@ -723,6 +753,7 @@ watch(
       })
     }
   },
+  { immediate: true },
 )
 
 watch(

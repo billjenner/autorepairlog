@@ -47,7 +47,7 @@ const routing = ref(false)
 async function handleLetsGo() {
   routing.value = true
   try {
-    await router.push('/setup')
+    await router.push('/auto')
   } finally {
     routing.value = false
   }

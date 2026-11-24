@@ -115,6 +115,8 @@ import { useServiceStore } from '@/stores/service'
 import { useUsersStore } from '@/stores/users'
 import { getSetupSteps, loadSetupProgress } from '@/utils/gettingStarted'
 
+const emit = defineEmits(['setup-progress'])
+
 const autoStore = useAutoStore()
 const mileageStore = useMileageStore()
 const profileStore = useProfileStore()
@@ -202,6 +204,10 @@ async function loadSetup() {
     })
 
     setupLoaded.value = true
+    emit('setup-progress', {
+      userId,
+      incomplete: getSetupSteps(progress.value).some((step) => !step.complete),
+    })
     const firstIncomplete = steps.value.find((step) => !step.complete)
     currentStep.value = firstIncomplete?.id ?? steps.value[steps.value.length - 1].id
   } catch (error) {
