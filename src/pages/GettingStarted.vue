@@ -21,14 +21,17 @@
             :name="step.id"
             :title="step.title"
             :done="step.complete"
-            :active-icon="step.id === 7 ? 'check_circle' : undefined"
-            :done-icon="step.id === 7 ? 'check_circle' : undefined"
-            :active-color="step.id === 7 ? 'positive' : undefined"
-            :done-color="step.id === 7 ? 'positive' : undefined"
-            :class="{ 'setup-complete-step': step.id === 7 }"
+            :active-icon="step.id === 8 ? 'check_circle' : undefined"
+            :done-icon="step.id === 8 ? 'check_circle' : undefined"
+            :active-color="step.id === 8 ? 'positive' : undefined"
+            :done-color="step.id === 8 ? 'positive' : undefined"
+            :class="{ 'setup-complete-step': step.id === 8 }"
           >
-            <p class="q-mb-sm">{{ step.description }}</p>
-            <div v-if="step.id !== 7" class="row items-center q-gutter-sm">
+            <div v-if="step.isDisclaimer" class="q-mb-md">
+              <div class="text-body1" v-html="step.description"></div>
+            </div>
+            <p v-else class="q-mb-sm">{{ step.description }}</p>
+            <div v-if="step.id !== 8 && !step.isDisclaimer" class="row items-center q-gutter-sm">
               <q-icon
                 :name="step.complete ? 'check_circle' : 'radio_button_unchecked'"
                 :color="step.complete ? 'positive' : 'warning'"
@@ -54,7 +57,14 @@
               />
             </div>
             <q-btn
-              v-if="step.to"
+              v-if="step.isDisclaimer"
+              class="q-mt-md"
+              color="primary"
+              label="I acknowledge this disclaimer"
+              @click="acknowledgeDisclaimer"
+            />
+            <q-btn
+              v-else-if="step.to"
               class="q-mt-md"
               color="primary"
               :label="step.action"
@@ -142,6 +152,7 @@ const confirmPreferencesOpen = ref(false)
 const preferenceError = ref('')
 const profileReady = ref(false)
 const currentStep = ref(1)
+const disclaimerAcknowledged = ref(false)
 
 const trackingOptions = [
   { label: 'Fuel Consumption', value: 'fuel' },
@@ -151,16 +162,33 @@ const trackingOptions = [
 
 const steps = computed(() => {
   const setupSteps = getSetupSteps(progress.value)
+  
+  // Check if any setup step is complete - if so, disclaimer is considered complete
+  const anySetupComplete = setupSteps.some((step) => step.complete)
+  const disclaimerComplete = disclaimerAcknowledged.value || anySetupComplete
+  
+  // Build the full steps array with disclaimer first
+  const allSteps = [
+    {
+      id: 0,
+      title: 'Disclaimer',
+      description: '<strong>Disclaimer:</strong> Always follow your manufacturer\'s guidelines for all repairs and maintenance. The provider of this tool assumes no liability for actions taken based on this logger.',
+      complete: disclaimerComplete,
+      isDisclaimer: true,
+    },
+    ...setupSteps,
+  ]
+  
   if (setupLoaded.value && setupSteps.every((step) => step.complete)) {
-    setupSteps.push({
-      id: 7,
+    allSteps.push({
+      id: 8,
       title: 'Complete',
       description: 'Your setup is complete.',
       complete: true,
     })
   }
 
-  return setupSteps
+  return allSteps
 })
 
 async function loadSetup() {
@@ -209,8 +237,10 @@ async function loadSetup() {
       userId,
       incomplete: getSetupSteps(progress.value).some((step) => !step.complete),
     })
-    const firstIncomplete = steps.value.find((step) => !step.complete)
-    currentStep.value = firstIncomplete?.id ?? steps.value[steps.value.length - 1].id
+    const setupSteps = getSetupSteps(progress.value)
+    const firstIncompleteSetup = setupSteps.find((step) => !step.complete)
+    // Start at step 0 (disclaimer) if not acknowledged, otherwise go to first incomplete setup step
+    currentStep.value = !disclaimerAcknowledged.value ? 0 : (firstIncompleteSetup?.id ?? steps.value[steps.value.length - 1].id)
   } catch (error) {
     loadError.value = error?.message || 'Unable to load your setup.'
   } finally {
@@ -221,6 +251,14 @@ async function loadSetup() {
 function openPreferencesConfirmation() {
   preferenceError.value = ''
   confirmPreferencesOpen.value = true
+}
+
+function acknowledgeDisclaimer() {
+  disclaimerAcknowledged.value = true
+  // Move to the next step
+  const setupSteps = getSetupSteps(progress.value)
+  const firstIncompleteSetup = setupSteps.find((step) => !step.complete)
+  currentStep.value = firstIncompleteSetup?.id ?? steps.value[steps.value.length - 1].id
 }
 
 async function saveTrackingPreferences() {
