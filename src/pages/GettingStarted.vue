@@ -162,23 +162,24 @@ const trackingOptions = [
 
 const steps = computed(() => {
   const setupSteps = getSetupSteps(progress.value)
-  
+
   // Check if any setup step is complete - if so, disclaimer is considered complete
   const anySetupComplete = setupSteps.some((step) => step.complete)
   const disclaimerComplete = disclaimerAcknowledged.value || anySetupComplete
-  
+
   // Build the full steps array with disclaimer first
   const allSteps = [
     {
       id: 0,
       title: 'Disclaimer',
-      description: '<strong>Disclaimer:</strong> Always follow your manufacturer\'s guidelines for all repairs and maintenance. The provider of this tool assumes no liability for actions taken based on this logger.',
+      description:
+        "<strong>Disclaimer:</strong> Always follow the manufacturer's recommendations and safety guidelines for all repairs and maintenance. This tool is intended for tracking and informational purposes only. The provider assumes no responsibility or liability for any decisions, repairs, or actions taken based on information recorded or provided through this logger.",
       complete: disclaimerComplete,
       isDisclaimer: true,
     },
     ...setupSteps,
   ]
-  
+
   if (setupLoaded.value && setupSteps.every((step) => step.complete)) {
     allSteps.push({
       id: 8,
@@ -240,7 +241,9 @@ async function loadSetup() {
     const setupSteps = getSetupSteps(progress.value)
     const firstIncompleteSetup = setupSteps.find((step) => !step.complete)
     // Start at step 0 (disclaimer) if not acknowledged, otherwise go to first incomplete setup step
-    currentStep.value = !disclaimerAcknowledged.value ? 0 : (firstIncompleteSetup?.id ?? steps.value[steps.value.length - 1].id)
+    currentStep.value = !disclaimerAcknowledged.value
+      ? 0
+      : (firstIncompleteSetup?.id ?? steps.value[steps.value.length - 1].id)
   } catch (error) {
     loadError.value = error?.message || 'Unable to load your setup.'
   } finally {
