@@ -5,11 +5,12 @@ const routes = [
     children: [
       {
         path: '',
-        component: () => import('@/pages/Intro.vue'),
+        component: () => import('@/pages/Home.vue'),
         meta: {
           seo: {
-            title: 'Home',
-            description: 'Learn about Auto Repair Log and begin your personality journey.',
+            title: 'Auto Repair Log - Vehicle Maintenance & Repair Tracker',
+            description:
+              'Track vehicle maintenance, repairs, fuel expenses, mileage, and service history. Keep all your vehicle records organized in one convenient place.',
             canonicalPath: '/',
           },
         },

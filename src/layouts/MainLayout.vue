@@ -220,7 +220,7 @@
           <q-item-section>Sign out</q-item-section>
         </q-item>
         <q-item clickable v-ripple :active="route.path === '/'" @click="navigateAndClose('/')">
-          <q-item-section>Intro</q-item-section>
+          <q-item-section>Home</q-item-section>
         </q-item>
         <q-item
           v-if="!isLoggedIn"
@@ -757,9 +757,7 @@ watch(
     const pending = usersStore.loginChecksPending
     if (pending) usersStore.loginChecksPending = false
     const isCurrent = () =>
-      checkId === setupCheckId &&
-      usersStore.currentUser?.user_id === userId &&
-      route.path === path
+      checkId === setupCheckId && usersStore.currentUser?.user_id === userId && route.path === path
     try {
       const profile = await profileStore.loadCurrentProfile(userId)
       if (!isCurrent()) return

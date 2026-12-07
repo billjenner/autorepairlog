@@ -22,7 +22,10 @@
         line-height: 1.6;
       "
     >
-      <strong>Auto Repair Log</strong> - Track your Auto records, manage maintenance and repair schedules all in one organized dashboard. Stay ahead with a clear view of upcoming service needs.
+      <strong>Auto Repair Log</strong> - makes it easy to manage your vehicle's maintenance,
+      repairs, fuel expenses, mileage, and service history. Keep your automotive records organized
+      in one convenient place, track upcoming maintenance, and stay informed about your vehicle's
+      service needs.
     </h5>
 
     <div class="q-pa-md text-center" style="max-width: 720px; width: 100%">
