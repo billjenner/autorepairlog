@@ -18,7 +18,6 @@
               <th class="text-left">Name</th>
               <th class="text-right">Miles</th>
               <th class="text-right">Months</th>
-              <th class="text-right">Years</th>
               <th class="text-center">Disable notifications</th>
               <th class="text-center">Never</th>
               <th class="text-center">I don't know</th>
@@ -32,7 +31,6 @@
               <td class="text-left">{{ row.name }}</td>
               <td class="text-right">{{ row.interval_miles ?? '' }}</td>
               <td class="text-right">{{ row.interval_months ?? '' }}</td>
-              <td class="text-right">{{ row.interval_years ?? '' }}</td>
               <td class="text-center">
                 <q-checkbox
                   v-model="row.allow_notifications"
@@ -178,7 +176,6 @@ function save() {
       never: row.never,
       interval_miles: row.interval_miles,
       interval_months: row.interval_months,
-      interval_years: row.interval_years,
       allow_notifications: Boolean(row.allow_notifications),
       last_miles:
         row.never || row.unknown || row.last_miles === '' ? null : (row.last_miles ?? null),

@@ -67,7 +67,6 @@ export function predictServiceOccurrence(service, { latestMiles, milesPerDay, to
   const lastDay = toUtcDay(service.last_date)
   const intervalMiles = toNumberOrNull(service.interval_miles)
   const intervalMonths = toNumberOrNull(service.interval_months)
-  const intervalYears = toNumberOrNull(service.interval_years)
 
   let nextMiles = null
   let milesToGo = null
@@ -78,10 +77,9 @@ export function predictServiceOccurrence(service, { latestMiles, milesPerDay, to
 
   const candidates = []
 
-  // 1) Last date plus the month or year interval.
+  // 1) Last date plus the month interval.
   if (lastDay !== null) {
     if (intervalMonths > 0) candidates.push(addMonthsUtc(lastDay, intervalMonths))
-    if (intervalYears > 0) candidates.push(addMonthsUtc(lastDay, intervalYears * 12))
   }
 
   // 2) Days from the last mileage occurrence: days already elapsed plus days still to drive.
@@ -150,7 +148,7 @@ export async function predictFutureServices(profileId, today = Date.now(), inclu
     supabase
       .from('schedule')
       .select(
-        'schedule_id, auto_id, service(service_id, name, interval_miles, interval_months, interval_years, last_miles, last_date, is_active, allow_notifications)',
+        'schedule_id, auto_id, service(service_id, name, interval_miles, interval_months, last_miles, last_date, is_active, allow_notifications)',
       )
       .in('auto_id', autoIds)
       .eq('is_active', true),
@@ -179,7 +177,6 @@ export async function predictFutureServices(profileId, today = Date.now(), inclu
           name: service.name,
           interval_miles: toNumberOrNull(service.interval_miles),
           interval_months: toNumberOrNull(service.interval_months),
-          interval_years: toNumberOrNull(service.interval_years),
           last_miles: toNumberOrNull(service.last_miles),
           last_date: service.last_date ? String(service.last_date).slice(0, 10) : null,
           allow_notifications: Boolean(service.allow_notifications),

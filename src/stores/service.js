@@ -18,7 +18,6 @@ export const useServiceStore = defineStore('Service', {
         notes: service.notes?.trim() || null,
         interval_miles: this.toNonNegativeInteger(service.interval_miles),
         interval_months: this.toNonNegativeInteger(service.interval_months),
-        interval_years: this.toNonNegativeInteger(service.interval_years),
         last_date: service.last_date || null,
         last_miles:
           service.last_miles === null ||

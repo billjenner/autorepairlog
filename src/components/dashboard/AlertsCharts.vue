@@ -49,8 +49,8 @@ function usage(service, milesPerDay) {
   const ratios = []
   const remainingDays = []
 
-  // Date based: days since last service / days in the month or year interval.
-  const intervalMonths = (service.interval_months || 0) + (service.interval_years || 0) * 12
+  // Date based: days since last service / days in the month interval.
+  const intervalMonths = service.interval_months || 0
   if (lastDate && intervalMonths > 0) {
     const last = Date.parse(`${lastDate}T00:00:00Z`)
     const daysSince = (Date.now() - last) / MS_PER_DAY

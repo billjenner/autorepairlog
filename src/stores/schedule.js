@@ -4,7 +4,7 @@ import { fetchAccessibleProfileIds } from '../lib/accessibleProfiles'
 
 const SCHEDULE_SELECT =
   '*, auto:auto!inner(profile_id, isTemplate, is_active, year, make, model, color), ' +
-  'service(service_id, name, interval_miles, interval_months, interval_years, last_date, last_miles, allow_notifications)'
+  'service(service_id, name, interval_miles, interval_months, last_date, last_miles, allow_notifications)'
 
 export function templateAutoLabel(auto) {
   if (!auto) {
@@ -185,7 +185,7 @@ export const useScheduleStore = defineStore('Schedule', {
     async copyServices(sourceScheduleId, targetScheduleId) {
       const { data: source, error: selectError } = await supabase
         .from('service')
-        .select('name, notes, interval_miles, interval_months, interval_years, allow_notifications')
+        .select('name, notes, interval_miles, interval_months, allow_notifications')
         .eq('schedule_id', sourceScheduleId)
         .eq('is_active', true)
 
@@ -219,7 +219,7 @@ export const useScheduleStore = defineStore('Schedule', {
       const { data, error } = await supabase
         .from('service')
         .select(
-          'service_id, name, interval_miles, interval_months, interval_years, last_date, last_miles, allow_notifications',
+          'service_id, name, interval_miles, interval_months, last_date, last_miles, allow_notifications',
         )
         .eq('schedule_id', scheduleId)
         .eq('is_active', true)

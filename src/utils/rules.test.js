@@ -2,6 +2,86 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'vite'
 
+test('predictions use month intervals and query the current service columns', async () => {
+  const selections = {}
+  const data = {
+    auto: [{ auto_id: 1 }],
+    mileage: [],
+    schedule: [
+      {
+        auto_id: 1,
+        service: [
+          {
+            service_id: 2,
+            name: 'Inspection',
+            interval_months: 24,
+            last_date: '2024-02-29',
+            is_active: true,
+          },
+        ],
+      },
+    ],
+  }
+  globalThis.__rulesTestClient = {
+    from(table) {
+      return {
+        select(fields) {
+          selections[table] = fields
+          return this
+        },
+        in() {
+          return this
+        },
+        eq() {
+          return this
+        },
+        then(resolve) {
+          resolve({ data: data[table], error: null })
+        },
+      }
+    },
+  }
+  const server = await createServer({
+    configFile: false,
+    server: { middlewareMode: true, hmr: false },
+    appType: 'custom',
+    plugins: [
+      {
+        name: 'prediction-test-supabase',
+        resolveId(id) {
+          if (id === '@/lib/supabase') return '\0prediction-test-supabase'
+        },
+        load(id) {
+          if (id === '\0prediction-test-supabase') {
+            return 'export const supabase = globalThis.__rulesTestClient'
+          }
+        },
+      },
+    ],
+  })
+  try {
+    const { predictFutureServices, predictServiceOccurrence } =
+      await server.ssrLoadModule('/src/utils/rules.js')
+    const [auto] = await predictFutureServices(1, Date.UTC(2025, 0, 1))
+    assert.equal(
+      selections.schedule,
+      'schedule_id, auto_id, service(service_id, name, interval_miles, interval_months, last_miles, last_date, is_active, allow_notifications)',
+    )
+    assert.equal(auto.services[0].next_date, '2026-02-28')
+    assert.equal(auto.services[0].interval_months, 24)
+    assert.equal(
+      predictServiceOccurrence(
+        { last_date: '2024-02-29', interval_months: 0 },
+        { latestMiles: null, milesPerDay: null, today: Date.UTC(2025, 0, 1) },
+      ).next_date,
+      null,
+    )
+  } finally {
+    delete globalThis.__rulesTestClient
+    await server.close()
+  }
+})
+
 test('login checks include shared autos and report inaccessible profiles', async () => {
   const server = await createServer({
     configFile: false,

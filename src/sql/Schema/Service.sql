@@ -5,7 +5,6 @@ CREATE TABLE public.service (
     notes TEXT,
     interval_miles INTEGER DEFAULT NULL,
     interval_months INTEGER DEFAULT NULL,
-    interval_years  INTEGER DEFAULT NULL,
     last_date DATE DEFAULT NULL,
     last_miles INTEGER DEFAULT NULL,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
@@ -14,6 +13,14 @@ CREATE TABLE public.service (
 
 ALTER TABLE public.service
 ADD COLUMN allow_notifications BOOLEAN NOT NULL DEFAULT True;
+
+ALTER TABLE public.service
+DROP COLUMN IF EXISTS interval_years;
+
+ALTER TABLE public.service
+ADD COLUMN service_action TEXT
+CHECK (service_action IN ('I', 'R', 'S'));
+
 
 
 ALTER TABLE public.service ENABLE ROW LEVEL SECURITY;

@@ -12,7 +12,6 @@
           <th class="text-left">Name</th>
           <th class="text-right">Interval miles</th>
           <th class="text-right">Interval months</th>
-          <th class="text-right">Interval years</th>
           <th class="text-right">Cost</th>
           <th class="text-right">Miles</th>
           <th class="text-right">Alert</th>
@@ -20,10 +19,10 @@
       </thead>
       <tbody>
         <tr v-if="loading">
-          <td colspan="8" class="text-center text-grey-7">Loading...</td>
+          <td colspan="7" class="text-center text-grey-7">Loading...</td>
         </tr>
         <tr v-else-if="!logRows.length && !upcomingRows.length">
-          <td colspan="8" class="text-center text-grey-7">
+          <td colspan="7" class="text-center text-grey-7">
             No service history or predictions yet.
           </td>
         </tr>
@@ -40,13 +39,12 @@
             <td class="text-left">{{ row.name }}</td>
             <td class="text-right">{{ formatNumber(row.interval_miles) }}</td>
             <td class="text-right">{{ formatNumber(row.interval_months) }}</td>
-            <td class="text-right">{{ formatNumber(row.interval_years) }}</td>
             <td class="text-right">{{ descending ? '—' : formatCost(row.cost) }}</td>
             <td class="text-right">{{ formatNumber(row.miles) }}</td>
             <td class="text-right" :class="alertClass(row)">{{ alertText(row) }}</td>
           </tr>
           <tr class="timeline-divider">
-            <td colspan="8" class="bg-secondary text-center text-white">
+            <td colspan="7" class="bg-secondary text-center text-white">
               {{
                 descending ? 'Predicted future services above' : 'Predicted future services below'
               }}
@@ -64,7 +62,6 @@
             <td class="text-left">{{ row.name }}</td>
             <td class="text-right">{{ formatNumber(row.interval_miles) }}</td>
             <td class="text-right">{{ formatNumber(row.interval_months) }}</td>
-            <td class="text-right">{{ formatNumber(row.interval_years) }}</td>
             <td class="text-right">{{ descending ? formatCost(row.cost) : '—' }}</td>
             <td class="text-right">{{ formatNumber(row.miles) }}</td>
             <td class="text-right" :class="alertClass(row)">{{ alertText(row) }}</td>
@@ -175,7 +172,6 @@ async function load() {
           miles: service.next_miles,
           interval_miles: service.interval_miles,
           interval_months: service.interval_months,
-          interval_years: service.interval_years,
         })
       }
     }
@@ -205,7 +201,6 @@ async function load() {
         miles: log.service_miles,
         interval_miles: service?.interval_miles ?? null,
         interval_months: service?.interval_months ?? null,
-        interval_years: service?.interval_years ?? null,
         cost: log.total_cost,
       }
     })

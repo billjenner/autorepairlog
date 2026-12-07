@@ -38,7 +38,6 @@ function serviceLabel(service) {
   const parts = []
   if (service.interval_miles > 0) parts.push(`Miles-${service.interval_miles}`)
   if (service.interval_months > 0) parts.push(`Months-${service.interval_months}`)
-  if (service.interval_years > 0) parts.push(`Years-${service.interval_years}`)
   return `${service.name || ''}${parts.length ? ` (${parts.join(', ')})` : ''}`
 }
 </script>

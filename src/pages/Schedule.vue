@@ -569,9 +569,9 @@ async function saveLastServiceValues(updates) {
   let startDateLoaded = false
   const resolved = []
 
-  for (const { never, interval_miles, interval_months, interval_years, ...values } of updates) {
+  for (const { never, interval_miles, interval_months, ...values } of updates) {
     if (never) {
-      if (hasValue(interval_miles) || (!hasValue(interval_months) && !hasValue(interval_years))) {
+      if (hasValue(interval_miles) || !hasValue(interval_months)) {
         values.last_miles = 0
       } else {
         if (!startDateLoaded) {

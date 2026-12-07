@@ -121,17 +121,6 @@
                     dense
                   />
                 </div>
-                <div class="col-12 col-sm-4">
-                  <q-input
-                    v-model="form.interval_years"
-                    type="number"
-                    label="Interval (years)"
-                    min="0"
-                    step="1"
-                    filled
-                    dense
-                  />
-                </div>
                 <div class="col-12">
                   <q-toggle
                     v-model="form.allow_notifications"
@@ -278,13 +267,6 @@ const columns = [
     sortable: true,
   },
   {
-    name: 'interval_years',
-    label: 'Years',
-    field: 'interval_years',
-    align: 'right',
-    sortable: true,
-  },
-  {
     name: 'last_miles',
     label: 'Last Service Miles',
     field: 'last_miles',
@@ -352,9 +334,7 @@ const hasRequiredFields = computed(
   () => Boolean(selectedScheduleId.value) && Boolean(form.name?.trim()),
 )
 const hasPositiveInterval = computed(() =>
-  [form.interval_miles, form.interval_months, form.interval_years].some(
-    (interval) => Number(interval) > 0,
-  ),
+  [form.interval_miles, form.interval_months].some((interval) => Number(interval) > 0),
 )
 const scheduleOptions = computed(() =>
   serviceStore.scheduleOptions.map((schedule) => ({
@@ -398,7 +378,6 @@ function createEmptyForm() {
     notes: '',
     interval_miles: 0,
     interval_months: 0,
-    interval_years: 0,
     last_date: null,
     last_miles: null,
     allow_notifications: true,
@@ -440,7 +419,6 @@ function editService(service) {
     notes: service.notes || '',
     interval_miles: service.interval_miles ?? 0,
     interval_months: service.interval_months ?? 0,
-    interval_years: service.interval_years ?? 0,
     last_date: service.last_date ? String(service.last_date).slice(0, 10) : null,
     last_miles: service.last_miles ?? null,
     allow_notifications: Boolean(service.allow_notifications),

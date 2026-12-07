@@ -5,6 +5,7 @@ import { createServer } from 'vite'
 
 test('non-admin lists use all accessible profiles and surface RPC failures', async () => {
   const calls = []
+  const selections = []
   let rpcError = null
   const client = {
     rpc(name) {
@@ -16,7 +17,8 @@ test('non-admin lists use all accessible profiles and surface RPC failures', asy
     },
     from(table) {
       const query = {
-        select() {
+        select(fields) {
+          selections.push([table, fields])
           return this
         },
         eq() {
@@ -94,6 +96,34 @@ test('non-admin lists use all accessible profiles and surface RPC failures', asy
       assert.ok(['profile_id', 'auto.profile_id'].includes(field))
       assert.deepEqual(ids, [26, 2])
     }
+
+    assert.deepEqual(service.buildPayload({ name: 'Inspection', interval_months: 24 }), {
+      schedule_id: null,
+      name: 'Inspection',
+      notes: null,
+      interval_miles: 0,
+      interval_months: 24,
+      last_date: null,
+      last_miles: null,
+      allow_notifications: false,
+    })
+    selections.length = 0
+    await schedule.loadSchedules({ isAdmin: true })
+    await schedule.loadTemplateSchedules({ isAdmin: true })
+    await schedule.loadServices(1)
+    await schedule.copyServices(1, 2)
+    const scheduleSelection =
+      '*, auto:auto!inner(profile_id, isTemplate, is_active, year, make, model, color), ' +
+      'service(service_id, name, interval_miles, interval_months, last_date, last_miles, allow_notifications)'
+    assert.deepEqual(selections, [
+      ['schedule', scheduleSelection],
+      ['schedule', scheduleSelection],
+      [
+        'service',
+        'service_id, name, interval_miles, interval_months, last_date, last_miles, allow_notifications',
+      ],
+      ['service', 'name, notes, interval_miles, interval_months, allow_notifications'],
+    ])
 
     calls.length = 0
     rpcError = new Error('RPC failed')
