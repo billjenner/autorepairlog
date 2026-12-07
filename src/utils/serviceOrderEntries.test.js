@@ -11,10 +11,11 @@ test('service logs use their own notes instead of the order notes', () => {
   }
   const form = { service_date: '2026-01-01', mileage_at_service: 100, notes: 'Form notes' }
   const service = { service_id: 3, name: 'Oil change' }
-  const entry = { notes: '<p>Oil notes</p>', parts: 10, labor: 20, total: '30' }
+  const entry = { type: 'R', notes: '<p>Oil notes</p>', parts: 10, labor: 20, total: '30' }
   assert.deepEqual(buildServiceLogEntry(order, form, service, entry), {
     service_order_id: 7,
     service_id: 3,
+    type: 'R',
     service_date: '2026-01-02',
     service_miles: 123,
     name: 'Oil change',
@@ -28,5 +29,9 @@ test('service logs use their own notes instead of the order notes', () => {
   assert.equal(
     buildServiceLogEntry(order, form, service, { ...entry, notes: 'Other' }).notes,
     'Other',
+  )
+  assert.equal(
+    buildServiceLogEntry(order, form, service, { ...entry, type: null }).type,
+    null,
   )
 })

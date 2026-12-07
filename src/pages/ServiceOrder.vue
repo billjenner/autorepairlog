@@ -222,6 +222,17 @@
                       />
                     </template>
                   </q-input>
+                  <q-select
+                    v-model="log.service_action"
+                    class="q-mt-sm"
+                    style="max-width: 40px"
+                    :options="['I', 'R', 'S']"
+                    label="Type"
+                    clearable
+                    filled
+                    dense
+                    @update:model-value="onExistingLogChange(log, false)"
+                  />
                   <q-toggle v-model="log.showNotes" dense label="Service notes" />
                 </div>
                 <div class="col-12 col-sm-2">
@@ -276,55 +287,64 @@
                 class="row q-col-gutter-md q-my-md"
               >
                 <div class="col-12 col-sm-6">
-                  <q-select
-                    v-model="entry.service_id"
-                    :options="filteredServices(entry)"
-                    label="Select a service"
-                    :class="{ 'service-select-highlight': !entry.service_id }"
-                    option-label="name"
-                    option-value="service_id"
-                    emit-value
-                    map-options
-                    use-input
-                    :filter-options="false"
-                    clearable
-                    filled
-                    dense
-                    @filter="(value, update) => filterServices(entry, value, update)"
-                    @update:model-value="ensureTrailingEntry"
-                  >
-                    <template #append>
-                      <q-btn
-                        v-if="entry.service_id"
-                        flat
-                        round
-                        dense
-                        icon="delete"
-                        color="negative"
-                        aria-label="Remove service"
-                        @click.stop="requestRemoveEntry(entry)"
-                      />
-                    </template>
-                    <template #option="scope">
-                      <q-item v-bind="scope.itemProps">
-                        <q-item-section>
-                          <q-item-label>
-                            <template
-                              v-for="(part, index) in serviceNameParts(scope.opt.name, entry)"
-                              :key="index"
-                            >
-                              <span :class="{ 'bg-yellow-3': part.match }">{{ part.text }}</span>
-                            </template>
-                          </q-item-label>
-                        </q-item-section>
-                      </q-item>
-                    </template>
-                  </q-select>
+                  <div class="row no-wrap q-col-gutter-sm">
+                    <q-select
+                      v-model="entry.service_id"
+                      class="col"
+                      :options="filteredServices(entry)"
+                      label="Select a service"
+                      :class="{ 'service-select-highlight': !entry.service_id }"
+                      option-label="name"
+                      option-value="service_id"
+                      emit-value
+                      map-options
+                      use-input
+                      :filter-options="false"
+                      clearable
+                      filled
+                      dense
+                      @filter="(value, update) => filterServices(entry, value, update)"
+                      @update:model-value="ensureTrailingEntry"
+                    >
+                      <template #append>
+                        <q-btn
+                          v-if="entry.service_id"
+                          flat
+                          round
+                          dense
+                          icon="delete"
+                          color="negative"
+                          aria-label="Remove service"
+                          @click.stop="requestRemoveEntry(entry)"
+                        />
+                      </template>
+                      <template #option="scope">
+                        <q-item v-bind="scope.itemProps">
+                          <q-item-section>
+                            <q-item-label>
+                              <template
+                                v-for="(part, index) in serviceNameParts(scope.opt.name, entry)"
+                                :key="index"
+                              >
+                                <span :class="{ 'bg-yellow-3': part.match }">{{ part.text }}</span>
+                              </template>
+                            </q-item-label>
+                          </q-item-section>
+                        </q-item>
+                      </template>
+                    </q-select>
+                    <q-select
+                      v-model="entry.type"
+                      class="col-auto"
+                      style="width: 80px"
+                      :options="['I', 'R', 'S']"
+                      label="Type"
+                      filled
+                      dense
+                    />
+                  </div>
                   <q-toggle v-model="entry.showNotes" dense label="Service notes" />
                 </div>
-                <!-- <div class="col-12 col-sm-1 flex items-center justify-center text-subtitle1">
-                  {{ serviceType(entry) }}
-                </div> -->
                 <div class="col-12 col-sm-2">
                   <q-input
                     v-model="entry.parts"
@@ -839,6 +859,7 @@ function createServiceEntry() {
   return {
     key: nextEntryKey++,
     service_id: null,
+    service_action: 'I',
     search: '',
     parts: 0,
     labor: 0,

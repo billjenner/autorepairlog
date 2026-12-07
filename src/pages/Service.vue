@@ -121,6 +121,16 @@
                     dense
                   />
                 </div>
+                <div class="col-12 col-sm-4">
+                  <q-select
+                    v-model="form.type"
+                    :options="['I', 'R', 'S']"
+                    label="Type"
+                    clearable
+                    filled
+                    dense
+                  />
+                </div>
                 <div class="col-12">
                   <q-toggle
                     v-model="form.allow_notifications"
@@ -253,6 +263,14 @@ const form = reactive(createEmptyForm())
 const columns = [
   { name: 'name', label: 'Name', field: 'name', align: 'left', sortable: true },
   {
+    name: 'type',
+    label: 'Action',
+    field: 'type',
+    format: (value) => value || '—',
+    align: 'left',
+    sortable: true,
+  },
+  {
     name: 'interval_miles',
     label: 'Miles',
     field: 'interval_miles',
@@ -376,6 +394,7 @@ function createEmptyForm() {
     schedule_id: null,
     name: '',
     notes: '',
+    type: null,
     interval_miles: 0,
     interval_months: 0,
     last_date: null,
@@ -417,6 +436,7 @@ function editService(service) {
     schedule_id: service.schedule_id,
     name: service.name || '',
     notes: service.notes || '',
+    type: service.type ?? null,
     interval_miles: service.interval_miles ?? 0,
     interval_months: service.interval_months ?? 0,
     last_date: service.last_date ? String(service.last_date).slice(0, 10) : null,

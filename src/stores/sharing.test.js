@@ -101,6 +101,7 @@ test('non-admin lists use all accessible profiles and surface RPC failures', asy
       schedule_id: null,
       name: 'Inspection',
       notes: null,
+      type: null,
       interval_miles: 0,
       interval_months: 24,
       last_date: null,
@@ -122,7 +123,7 @@ test('non-admin lists use all accessible profiles and surface RPC failures', asy
         'service',
         'service_id, name, interval_miles, interval_months, last_date, last_miles, allow_notifications',
       ],
-      ['service', 'name, notes, interval_miles, interval_months, allow_notifications'],
+      ['service', 'name, notes, type, interval_miles, interval_months, allow_notifications'],
     ])
 
     calls.length = 0

@@ -12,14 +12,18 @@ CREATE TABLE public.service (
 );
 
 ALTER TABLE public.service
+ADD COLUMN is_deferred BOOLEAN NOT NULL DEFAULT false;
+
+ALTER TABLE public.service
 ADD COLUMN allow_notifications BOOLEAN NOT NULL DEFAULT True;
 
 ALTER TABLE public.service
 DROP COLUMN IF EXISTS interval_years;
 
+
 ALTER TABLE public.service
-ADD COLUMN service_action TEXT
-CHECK (service_action IN ('I', 'R', 'S'));
+ADD COLUMN type TEXT
+CHECK (type IN ('I', 'R', 'S')) DEFAULT 'I';
 
 
 

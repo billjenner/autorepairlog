@@ -22,6 +22,11 @@ CREATE TABLE public.service_log (
     created_date TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE public.service_log
+ADD COLUMN service_action TEXT
+CHECK (service_action IN ('I', 'R', 'S')) DEFAULT 'I';
+
+
 -- ============================================================
 -- Updated RLS - see all records (not just my own)
 -- ============================================================
