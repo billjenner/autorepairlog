@@ -24,3 +24,9 @@ test('auto page has a single route that requires authentication', () => {
   assert.equal(autoRoutes.length, 1)
   assert.equal(autoRoutes[0].meta.requiresAuth, true)
 })
+
+test('help page is public', () => {
+  const helpRoutes = routes[0].children.filter((item) => item.path === 'help')
+  assert.equal(helpRoutes.length, 1)
+  assert.notEqual(helpRoutes[0].meta.requiresAuth, true)
+})

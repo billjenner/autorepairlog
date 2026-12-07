@@ -140,6 +140,16 @@
             @mouseleave="hoveredPath = null"
           />
           <q-btn
+            v-if="!isLoggedIn && route.path !== '/help'"
+            flat
+            icon="help_outline"
+            label="Help"
+            to="/help"
+            class="q-mx-xs"
+            style="min-width: 110px; font-size: 0.8rem"
+            :style="buttonStyle('/help')"
+          />
+          <q-btn
             v-if="!isLoggedIn && route.path !== '/login'"
             flat
             label="LOGIN"
@@ -211,6 +221,18 @@
         </q-item>
         <q-item clickable v-ripple :active="route.path === '/'" @click="navigateAndClose('/')">
           <q-item-section>Intro</q-item-section>
+        </q-item>
+        <q-item
+          v-if="!isLoggedIn"
+          clickable
+          v-ripple
+          :active="route.path === '/help'"
+          @click="navigateAndClose('/help')"
+        >
+          <q-item-section avatar>
+            <q-icon name="help_outline" color="accent" />
+          </q-item-section>
+          <q-item-section>Help</q-item-section>
         </q-item>
         <template v-if="isLoggedIn">
           <q-item
@@ -675,7 +697,9 @@ async function verifyLoggedInState() {
   if (!(await usersStore.hasValidSession())) {
     await usersStore.clearCurrentUser()
     profileStore.currentProfile = null
-    router.push('/login')
+    if (route.matched.some((record) => record.meta?.requiresAuth)) {
+      router.push('/login')
+    }
   }
 }
 
