@@ -2,7 +2,8 @@ CREATE TABLE public.service_log (
     service_log_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
 
     service_id BIGINT NOT NULL
-        REFERENCES public.service(service_id),
+        REFERENCES public.service(service_id)
+        ON DELETE CASCADE,
 
     service_order_id BIGINT NOT NULL
         REFERENCES public.service_order(service_order_id)

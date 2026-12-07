@@ -84,6 +84,11 @@ By combining historical records with mileage-based and calendar-based estimates,
   [profile-sharing-policies.sql](src/sql/profile-sharing-policies.sql) with the app. Review
   existing database and storage policies before deployment; permissive policies can override
   access restrictions.
+- Deploy [profile-auto-cascade.sql](src/sql/profile-auto-cascade.sql) to configure cascading hard
+  deletes for profiles, their autos, and dependent database records. These rules also apply when
+  deleting an auto or its dependent records directly; the app normally deactivates autos instead.
+  Photo and invoice storage objects are not deleted by these database cascades and require separate
+  cleanup.
 
 ## Screenshots
 
