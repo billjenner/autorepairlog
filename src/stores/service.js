@@ -16,7 +16,7 @@ export const useServiceStore = defineStore('Service', {
         schedule_id: service.schedule_id || null,
         name: service.name?.trim() || null,
         notes: service.notes?.trim() || null,
-        type: service.type ?? null,
+        service_type: service.service_type ?? null,
         interval_miles: this.toNonNegativeInteger(service.interval_miles),
         interval_months: this.toNonNegativeInteger(service.interval_months),
         last_date: service.last_date || null,

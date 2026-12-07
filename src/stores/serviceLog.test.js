@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createPinia, setActivePinia } from 'pinia'
 import { createServer } from 'vite'
+import { buildServiceLogEntry } from '../utils/serviceOrderEntries.js'
 
 test('service log writes preserve, change, and clear the optional service type', async () => {
   const writes = []
@@ -53,16 +54,24 @@ test('service log writes preserve, change, and clear the optional service type',
     const { useServiceLogStore } = await server.ssrLoadModule('/src/stores/serviceLog.js')
     setActivePinia(createPinia())
     const store = useServiceLogStore()
-    await store.createServiceLog({ service_order_id: 1, name: 'Oil', type: 'R' })
-    assert.equal(writes.at(-1).type, 'R')
-    await store.updateServiceLog(1, { service_order_id: 1, name: 'Oil', type: 'I' })
-    assert.equal(writes.at(-1).type, 'I')
-    await store.updateServiceLog(1, { service_order_id: 1, name: 'Oil', type: 'S' })
-    assert.equal(writes.at(-1).type, 'S')
-    await store.updateServiceLog(1, { service_order_id: 1, name: 'Oil', type: '' })
-    assert.equal(writes.at(-1).type, null)
-    await store.updateServiceLog(1, { service_order_id: 1, name: 'Oil' })
+    await store.createServiceLog(
+      buildServiceLogEntry(
+        { service_order_id: 1 },
+        {},
+        { service_id: 2, name: 'Oil' },
+        { service_type: 'R' },
+      ),
+    )
+    assert.equal(writes.at(-1).service_action, 'R')
     assert.equal(Object.hasOwn(writes.at(-1), 'type'), false)
+    await store.updateServiceLog(1, { service_order_id: 1, name: 'Oil', service_action: 'I' })
+    assert.equal(writes.at(-1).service_action, 'I')
+    await store.updateServiceLog(1, { service_order_id: 1, name: 'Oil', service_action: 'S' })
+    assert.equal(writes.at(-1).service_action, 'S')
+    await store.updateServiceLog(1, { service_order_id: 1, name: 'Oil', service_action: '' })
+    assert.equal(writes.at(-1).service_action, null)
+    await store.updateServiceLog(1, { service_order_id: 1, name: 'Oil' })
+    assert.equal(Object.hasOwn(writes.at(-1), 'service_action'), false)
   } finally {
     await server.close()
     delete globalThis.__serviceLogTypeTestClient

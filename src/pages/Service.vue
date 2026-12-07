@@ -74,10 +74,10 @@
                     hint="Change the auto using the selector above."
                   />
                 </div>
-                <div class="col-12 col-sm-4">
+                <div class="col-12 col-sm-6">
                   <q-input v-model.trim="form.name" label="Name" filled dense />
                 </div>
-                <div class="col-12 col-sm-4">
+                <div class="col-12 col-sm-3">
                   <q-input
                     v-model="form.last_date"
                     type="date"
@@ -87,7 +87,7 @@
                     dense
                   />
                 </div>
-                <div class="col-12 col-sm-4">
+                <div class="col-12 col-sm-3">
                   <q-input
                     v-model="form.last_miles"
                     type="number"
@@ -99,7 +99,17 @@
                     dense
                   />
                 </div>
-                <div class="col-12 col-sm-4">
+                <div class="col-12 col-sm-2">
+                  <q-select
+                    v-model="form.service_type"
+                    :options="['I', 'R', 'S']"
+                    label="Type"
+                    clearable
+                    filled
+                    dense
+                  />
+                </div>
+                <div class="col-12 col-sm-3 offset-sm-4">
                   <q-input
                     v-model="form.interval_miles"
                     type="number"
@@ -110,23 +120,13 @@
                     dense
                   />
                 </div>
-                <div class="col-12 col-sm-4">
+                <div class="col-12 col-sm-3">
                   <q-input
                     v-model="form.interval_months"
                     type="number"
                     label="Interval (months)"
                     min="0"
                     step="1"
-                    filled
-                    dense
-                  />
-                </div>
-                <div class="col-12 col-sm-4">
-                  <q-select
-                    v-model="form.type"
-                    :options="['I', 'R', 'S']"
-                    label="Type"
-                    clearable
                     filled
                     dense
                   />
@@ -263,9 +263,9 @@ const form = reactive(createEmptyForm())
 const columns = [
   { name: 'name', label: 'Name', field: 'name', align: 'left', sortable: true },
   {
-    name: 'type',
+    name: 'service_type',
     label: 'Action',
-    field: 'type',
+    field: 'service_type',
     format: (value) => value || '—',
     align: 'left',
     sortable: true,
@@ -394,7 +394,7 @@ function createEmptyForm() {
     schedule_id: null,
     name: '',
     notes: '',
-    type: null,
+    service_type: null,
     interval_miles: 0,
     interval_months: 0,
     last_date: null,
@@ -436,7 +436,7 @@ function editService(service) {
     schedule_id: service.schedule_id,
     name: service.name || '',
     notes: service.notes || '',
-    type: service.type ?? null,
+    service_type: service.service_type ?? null,
     interval_miles: service.interval_miles ?? 0,
     interval_months: service.interval_months ?? 0,
     last_date: service.last_date ? String(service.last_date).slice(0, 10) : null,

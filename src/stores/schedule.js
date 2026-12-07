@@ -185,7 +185,7 @@ export const useScheduleStore = defineStore('Schedule', {
     async copyServices(sourceScheduleId, targetScheduleId) {
       const { data: source, error: selectError } = await supabase
         .from('service')
-        .select('name, notes, type, interval_miles, interval_months, allow_notifications')
+        .select('name, notes, service_type, interval_miles, interval_months, allow_notifications')
         .eq('schedule_id', sourceScheduleId)
         .eq('is_active', true)
 

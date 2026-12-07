@@ -22,10 +22,11 @@ By combining historical records with mileage-based and calendar-based estimates,
 
 - Track maintenance and repair history.
 - Manage service schedules and recurring maintenance intervals.
-- Optionally classify a service as Inspect, Replace, or Service. Add the `service_action` column
+- Optionally classify a service as Inspect, Replace, or Service. Add the `service_type` column
   from [Service.sql](src/sql/Schema/Service.sql) to the database before deploying this app version.
 - Record service costs and summarize repair expenses.
-- Set a Type on each service order entry; new entries default to Inspect. Deploy
+- Each service order entry starts with the selected service's type (or Inspect if unset); the type
+  can be changed for that entry. Deploy
   [service-log-service-action.sql](src/sql/service-log-service-action.sql) before deploying the app.
 - Access maintenance records for future reference or vehicle resale.
 - Attach invoices or warranty documents to service orders as PDF or image files.

@@ -103,23 +103,23 @@ test('service type survive creation, editing, reloading, and copying a schedule'
         schedule_id: 1,
         name: 'Maintenance',
         interval_months: 12,
-        type: action,
+        service_type: action,
       })
-      assert.equal(saved.type, action)
+      assert.equal(saved.service_type, action)
     }
 
     const updated = await services.updateService(1, {
       ...records[0],
-      type: 'S',
+      service_type: 'S',
     })
-    assert.equal(updated.type, 'S')
+    assert.equal(updated.service_type, 'S')
     assert.deepEqual(
-      (await services.loadServices()).map((service) => service.type),
+      (await services.loadServices()).map((service) => service.service_type),
       ['S', 'R', 'S', null],
     )
     assert.equal(await schedules.copyServices(1, 2), true)
     assert.deepEqual(
-      records.filter((row) => row.schedule_id === 2).map((row) => row.type),
+      records.filter((row) => row.schedule_id === 2).map((row) => row.service_type),
       ['S', 'R', 'S', null],
     )
   } finally {

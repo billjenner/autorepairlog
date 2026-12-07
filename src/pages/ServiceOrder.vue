@@ -227,7 +227,7 @@
                     class="q-mt-sm"
                     style="max-width: 40px"
                     :options="['I', 'R', 'S']"
-                    label="Type"
+                    label="T"
                     clearable
                     filled
                     dense
@@ -289,7 +289,7 @@
                 <div class="col-12 col-sm-6">
                   <div class="row no-wrap q-col-gutter-sm">
                     <q-select
-                      v-model="entry.service_id"
+                      :model-value="entry.service_id"
                       class="col"
                       :options="filteredServices(entry)"
                       label="Select a service"
@@ -304,7 +304,7 @@
                       filled
                       dense
                       @filter="(value, update) => filterServices(entry, value, update)"
-                      @update:model-value="ensureTrailingEntry"
+                      @update:model-value="(serviceId) => selectService(entry, serviceId)"
                     >
                       <template #append>
                         <q-btn
@@ -334,9 +334,9 @@
                       </template>
                     </q-select>
                     <q-select
-                      v-model="entry.type"
+                      v-model="entry.service_type"
                       class="col-auto"
-                      style="width: 80px"
+                      style="width: 70px"
                       :options="['I', 'R', 'S']"
                       label="Type"
                       filled
@@ -609,7 +609,7 @@ import { templateAutoLabel } from '@/stores/schedule'
 import { useUsersStore } from '@/stores/users'
 import { useProfileStore } from '@/stores/profile'
 import { notifySuccess } from '../utils/notify'
-import { buildServiceLogEntry } from '../utils/serviceOrderEntries'
+import { buildServiceLogEntry, setServiceEntrySelection } from '../utils/serviceOrderEntries'
 import { recordServiceOrderMileage } from '../utils/serviceOrderMileage'
 import { distinctServiceOrderNames, fetchServiceOrderNames } from '../utils/serviceOrderNames'
 import { supabase } from '@/lib/supabase'
@@ -859,7 +859,7 @@ function createServiceEntry() {
   return {
     key: nextEntryKey++,
     service_id: null,
-    service_action: 'I',
+    service_type: 'I',
     search: '',
     parts: 0,
     labor: 0,
@@ -875,6 +875,16 @@ function resetServiceEntry() {
 
 function findService(serviceId) {
   return servicesForAuto.value.find((item) => item.service_id === serviceId)
+}
+
+function selectService(entry, serviceId) {
+  const service = serviceId == null ? null : findService(serviceId)
+  if (serviceId != null && !service) {
+    $q.notify({ type: 'negative', message: 'The selected service is no longer available.' })
+    return
+  }
+  setServiceEntrySelection(entry, service)
+  ensureTrailingEntry()
 }
 
 function entryTotal(entry) {
