@@ -111,6 +111,44 @@ export const useProfileStore = defineStore('Profile', {
       }
     },
 
+    async acknowledgeDisclaimer(userId) {
+      this.error = null
+      if (!supabase) {
+        this.error = 'Supabase client is not configured.'
+        return null
+      }
+      if (!userId) {
+        this.error = 'No current user is available.'
+        return null
+      }
+
+      try {
+        const { data, error } = await supabase
+          .from('profile')
+          .update({ disclaimer_acknowledged: true })
+          .eq('user_id', userId)
+          .select()
+          .single()
+
+        if (error) {
+          this.error = error.message
+          return null
+        }
+        if (data?.disclaimer_acknowledged !== true) {
+          this.error = 'Disclaimer acknowledgment was not saved.'
+          return null
+        }
+
+        this.currentProfile = data
+        this.profile = this.profile.filter((item) => item.user_id !== userId)
+        this.profile.unshift(data)
+        return data
+      } catch (error) {
+        this.error = error?.message || 'Unable to save disclaimer acknowledgment.'
+        return null
+      }
+    },
+
     async saveTrackingPreferences(userId, preference) {
       this.error = null
       if (!supabase) {

@@ -5,6 +5,7 @@ import { getSetupSteps, loadSetupProgress } from './gettingStarted.js'
 function fixture() {
   const profile = {
     profile_id: 1,
+    disclaimer_acknowledged: true,
     tracking_preferences_confirmed: true,
     use_maintenance_tracking: true,
   }
@@ -29,6 +30,10 @@ test('setup is incomplete only when an applicable checklist step needs attention
     getSetupSteps(await loadSetupProgress(profile, stores)).some((step) => !step.complete)
 
   assert.equal(await check(), false)
+
+  profile.disclaimer_acknowledged = false
+  assert.equal(await check(), true)
+  profile.disclaimer_acknowledged = true
 
   records.autos = []
   assert.equal(await check(), true)
@@ -63,4 +68,15 @@ test('setup progress includes associated records and propagates load errors', as
 
   stores.mileageStore.error = 'connection lost'
   await assert.rejects(loadSetupProgress(profile, stores), /Unable to load mileage records/)
+})
+
+test('disclaimer completion comes only from the saved profile acknowledgment', async () => {
+  const { profile, stores } = fixture()
+  for (const [value, complete] of [[false, false], [undefined, false], [true, true]]) {
+    profile.disclaimer_acknowledged = value
+    const steps = getSetupSteps(await loadSetupProgress(profile, stores))
+    assert.equal(steps[0].id, 0)
+    assert.equal(steps[0].complete, complete)
+    assert.equal(steps.slice(1).every((step) => step.complete), true)
+  }
 })

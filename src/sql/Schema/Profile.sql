@@ -36,6 +36,10 @@ ADD COLUMN use_maintenance_tracking BOOLEAN NOT NULL DEFAULT TRUE;
 
 ALTER TABLE public.profile
 ADD COLUMN tracking_preferences_confirmed BOOLEAN NOT NULL DEFAULT FALSE;
+
+ALTER TABLE public.profile
+ADD COLUMN disclaimer_acknowledged BOOLEAN NOT NULL DEFAULT FALSE;
+
 -- ============================================================
 -- Add to table
 -- ============================================================

@@ -23,6 +23,7 @@ export async function loadSetupProgress(
   }
 
   const progress = {
+    disclaimerAcknowledged: profile.disclaimer_acknowledged === true,
     hasAuto: autos.length > 0,
     hasMileage: autos.some((auto) => {
       const autoRecords = mileageRecords.filter((record) => record.auto_id === auto.auto_id)
@@ -57,6 +58,14 @@ export async function loadSetupProgress(
 
 export function getSetupSteps(progress) {
   const steps = [
+    {
+      id: 0,
+      title: 'Disclaimer',
+      description:
+        "<strong>Disclaimer:</strong> Always follow the manufacturer's recommendations and safety guidelines for all repairs and maintenance. This tool is intended for tracking and informational purposes only. The provider assumes no responsibility or liability for any decisions, repairs, or actions taken based on information recorded or provided through this logger.",
+      complete: progress.disclaimerAcknowledged === true,
+      isDisclaimer: true,
+    },
     {
       id: 1,
       title: 'Set up an auto',

@@ -73,6 +73,7 @@ By combining historical records with mileage-based and calendar-based estimates,
   deploying the app; existing profiles must also confirm their choice.
 - After sign-in, an incomplete checklist opens automatically. Getting Started also remains available
   from the navigation menu so the checklist can be revisited.
+- Acknowledging the Getting Started disclaimer saves that acknowledgment to the user's profile.
 - Turn fuel tracking and maintenance tracking on or off in Profile. Disabling maintenance tracking
   hides its pages and Dashboard Alerts and stops maintenance notifications; disabling fuel tracking
   hides Fuel navigation.

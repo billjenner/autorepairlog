@@ -41,7 +41,7 @@ test('profile payload preserves explicit tracking preferences without overwritin
   }
 })
 
-test('tracking preferences are confirmed only with a successful profile update', async () => {
+test('tracking preferences and disclaimer acknowledgment require successful profile updates', async () => {
   const calls = []
   let response = null
   const client = {
@@ -130,6 +130,37 @@ test('tracking preferences are confirmed only with a successful profile update',
     assert.equal(await store.saveTrackingPreferences('user-1', 'fuel'), null)
     assert.equal(store.error, 'Database unavailable')
     assert.deepEqual(store.currentProfile, previousProfile)
+
+    calls.length = 0
+    assert.equal(await store.acknowledgeDisclaimer('user-1'), null)
+    assert.equal(store.error, 'Database unavailable')
+    assert.deepEqual(store.currentProfile, previousProfile)
+    assert.deepEqual(calls, [
+      ['from', 'profile'],
+      ['update', { disclaimer_acknowledged: true }],
+      ['eq', 'user_id', 'user-1'],
+    ])
+
+    response = { data: { ...previousProfile, disclaimer_acknowledged: false }, error: null }
+    assert.equal(await store.acknowledgeDisclaimer('user-1'), null)
+    assert.match(store.error, /not saved/)
+    assert.deepEqual(store.currentProfile, previousProfile)
+
+    calls.length = 0
+    const acknowledged = { ...previousProfile, disclaimer_acknowledged: true }
+    response = { data: acknowledged, error: null }
+    assert.deepEqual(await store.acknowledgeDisclaimer('user-1'), acknowledged)
+    assert.deepEqual(store.currentProfile, acknowledged)
+    assert.deepEqual(calls, [
+      ['from', 'profile'],
+      ['update', { disclaimer_acknowledged: true }],
+      ['eq', 'user_id', 'user-1'],
+    ])
+
+    calls.length = 0
+    assert.equal(await store.acknowledgeDisclaimer(null), null)
+    assert.match(store.error, /No current user/)
+    assert.deepEqual(calls, [])
   } finally {
     await server.close()
     delete globalThis.__profileTestClient

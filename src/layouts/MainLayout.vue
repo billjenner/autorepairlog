@@ -505,7 +505,7 @@ for (const [store, actions] of [
     ],
   ],
   [serviceStore, ['createService', 'updateService', 'deleteService']],
-  [profileStore, ['saveProfile', 'saveTrackingPreferences']],
+  [profileStore, ['saveProfile', 'saveTrackingPreferences', 'acknowledgeDisclaimer']],
 ]) {
   store.$onAction(({ name, after }) => {
     if (actions.includes(name)) {

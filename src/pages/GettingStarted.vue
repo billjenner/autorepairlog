@@ -56,11 +56,20 @@
                 @click="openPreferencesConfirmation"
               />
             </div>
+            <q-banner
+              v-if="step.isDisclaimer && disclaimerError"
+              class="bg-negative text-white q-mt-md"
+              rounded
+            >
+              {{ disclaimerError }}
+            </q-banner>
             <q-btn
               v-if="step.isDisclaimer"
               class="q-mt-md"
               color="primary"
               label="I acknowledge this disclaimer"
+              :loading="savingDisclaimer"
+              :disable="loading || savingPreferences || !profileReady || step.complete"
               @click="acknowledgeDisclaimer"
             />
             <q-btn
@@ -88,7 +97,7 @@
                 flat
                 label="Cancel"
                 color="primary"
-                :disable="savingPreferences"
+                :disable="savingPreferences || savingDisclaimer"
                 @click="confirmPreferencesOpen = false"
               />
               <q-btn
@@ -139,6 +148,7 @@ const loading = ref(false)
 const loadError = ref('')
 const setupLoaded = ref(false)
 const progress = ref({
+  disclaimerAcknowledged: false,
   hasAuto: false,
   hasMileage: false,
   hasSchedule: false,
@@ -151,8 +161,9 @@ const savingPreferences = ref(false)
 const confirmPreferencesOpen = ref(false)
 const preferenceError = ref('')
 const profileReady = ref(false)
-const currentStep = ref(1)
-const disclaimerAcknowledged = ref(false)
+const currentStep = ref(0)
+const savingDisclaimer = ref(false)
+const disclaimerError = ref('')
 
 const trackingOptions = [
   { label: 'Fuel Consumption', value: 'fuel' },
@@ -162,23 +173,7 @@ const trackingOptions = [
 
 const steps = computed(() => {
   const setupSteps = getSetupSteps(progress.value)
-
-  // Check if any setup step is complete - if so, disclaimer is considered complete
-  const anySetupComplete = setupSteps.some((step) => step.complete)
-  const disclaimerComplete = disclaimerAcknowledged.value || anySetupComplete
-
-  // Build the full steps array with disclaimer first
-  const allSteps = [
-    {
-      id: 0,
-      title: 'Disclaimer',
-      description:
-        "<strong>Disclaimer:</strong> Always follow the manufacturer's recommendations and safety guidelines for all repairs and maintenance. This tool is intended for tracking and informational purposes only. The provider assumes no responsibility or liability for any decisions, repairs, or actions taken based on information recorded or provided through this logger.",
-      complete: disclaimerComplete,
-      isDisclaimer: true,
-    },
-    ...setupSteps,
-  ]
+  const allSteps = [...setupSteps]
 
   if (setupLoaded.value && setupSteps.every((step) => step.complete)) {
     allSteps.push({
@@ -203,11 +198,9 @@ async function loadSetup() {
 
   loading.value = true
   loadError.value = ''
+  disclaimerError.value = ''
   try {
-    const profile =
-      profileStore.currentProfile?.user_id === userId
-        ? profileStore.currentProfile
-        : await profileStore.loadCurrentProfile(userId)
+    const profile = await profileStore.loadCurrentProfile(userId)
     if (!profile) {
       loadError.value = profileStore.error || 'Unable to load your profile.'
       return
@@ -225,7 +218,6 @@ async function loadSetup() {
     } else {
       trackingPreference.value = 'both'
     }
-    profileReady.value = true
     progress.value = await loadSetupProgress(profile, {
       autoStore,
       mileageStore,
@@ -234,16 +226,14 @@ async function loadSetup() {
     })
 
     setupLoaded.value = true
+    profileReady.value = true
     emit('setup-progress', {
       userId,
       incomplete: getSetupSteps(progress.value).some((step) => !step.complete),
     })
     const setupSteps = getSetupSteps(progress.value)
     const firstIncompleteSetup = setupSteps.find((step) => !step.complete)
-    // Start at step 0 (disclaimer) if not acknowledged, otherwise go to first incomplete setup step
-    currentStep.value = !disclaimerAcknowledged.value
-      ? 0
-      : (firstIncompleteSetup?.id ?? steps.value[steps.value.length - 1].id)
+    currentStep.value = firstIncompleteSetup?.id ?? steps.value[steps.value.length - 1].id
   } catch (error) {
     loadError.value = error?.message || 'Unable to load your setup.'
   } finally {
@@ -256,12 +246,29 @@ function openPreferencesConfirmation() {
   confirmPreferencesOpen.value = true
 }
 
-function acknowledgeDisclaimer() {
-  disclaimerAcknowledged.value = true
-  // Move to the next step
-  const setupSteps = getSetupSteps(progress.value)
-  const firstIncompleteSetup = setupSteps.find((step) => !step.complete)
-  currentStep.value = firstIncompleteSetup?.id ?? steps.value[steps.value.length - 1].id
+async function acknowledgeDisclaimer() {
+  disclaimerError.value = ''
+  savingDisclaimer.value = true
+  try {
+    const userId = usersStore.currentUser?.user_id
+    const saved = await profileStore.acknowledgeDisclaimer(userId)
+    if (!saved) {
+      disclaimerError.value = profileStore.error || 'Unable to save disclaimer acknowledgment.'
+      return
+    }
+    if (usersStore.currentUser?.user_id !== userId) return
+
+    progress.value.disclaimerAcknowledged = saved.disclaimer_acknowledged === true
+    const setupSteps = getSetupSteps(progress.value)
+    emit('setup-progress', {
+      userId,
+      incomplete: setupSteps.some((step) => !step.complete),
+    })
+    const firstIncompleteSetup = setupSteps.find((step) => !step.complete)
+    currentStep.value = firstIncompleteSetup?.id ?? steps.value[steps.value.length - 1].id
+  } finally {
+    savingDisclaimer.value = false
+  }
 }
 
 async function saveTrackingPreferences() {
