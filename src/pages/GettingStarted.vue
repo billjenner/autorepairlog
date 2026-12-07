@@ -14,7 +14,10 @@
           </template>
         </q-banner>
 
-        <q-stepper v-model="currentStep" vertical color="primary" animated>
+        <div v-if="!setupLoaded && !loadError" role="status" class="q-mb-md">
+          Loading checklist...
+        </div>
+        <q-stepper v-if="setupLoaded" v-model="currentStep" vertical color="primary" animated>
           <q-step
             v-for="step in steps"
             :key="step.id"
