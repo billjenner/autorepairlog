@@ -18,3 +18,9 @@ test('maintenance pages require maintenance tracking, but dashboard remains avai
     true,
   )
 })
+
+test('auto page has a single route that requires authentication', () => {
+  const autoRoutes = routes[0].children.filter((item) => item.path === 'auto')
+  assert.equal(autoRoutes.length, 1)
+  assert.equal(autoRoutes[0].meta.requiresAuth, true)
+})

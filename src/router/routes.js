@@ -37,17 +37,6 @@ const routes = [
         },
       },
       {
-        path: 'auto',
-        component: () => import('@/pages/Auto.vue'),
-        meta: {
-          seo: {
-            title: 'Auto',
-            description: 'Create and manage your auto records.',
-            canonicalPath: '/auto',
-          },
-        },
-      },
-      {
         path: 'profile',
         component: () => import('@/pages/Profile.vue'),
         meta: {
