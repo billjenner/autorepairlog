@@ -148,7 +148,7 @@ export async function predictFutureServices(profileId, today = Date.now(), inclu
     supabase
       .from('schedule')
       .select(
-        'schedule_id, auto_id, service(service_id, name, interval_miles, interval_months, last_miles, last_date, is_active, allow_notifications)',
+        'schedule_id, auto_id, service(service_id, name, service_type, interval_miles, interval_months, last_miles, last_date, is_active, allow_notifications)',
       )
       .in('auto_id', autoIds)
       .eq('is_active', true),
@@ -175,6 +175,7 @@ export async function predictFutureServices(profileId, today = Date.now(), inclu
         return {
           service_id: service.service_id,
           name: service.name,
+          service_type: service.service_type,
           interval_miles: toNumberOrNull(service.interval_miles),
           interval_months: toNumberOrNull(service.interval_months),
           last_miles: toNumberOrNull(service.last_miles),

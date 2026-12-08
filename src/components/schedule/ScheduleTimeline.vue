@@ -10,6 +10,7 @@
             <q-icon :name="descending ? 'arrow_downward' : 'arrow_upward'" size="16px" />
           </th>
           <th class="text-left">Name</th>
+          <th class="text-left">Service type</th>
           <th class="text-right">Interval miles</th>
           <th class="text-right">Interval months</th>
           <th class="text-right">Cost</th>
@@ -19,10 +20,10 @@
       </thead>
       <tbody>
         <tr v-if="loading">
-          <td colspan="7" class="text-center text-grey-7">Loading...</td>
+          <td colspan="8" class="text-center text-grey-7">Loading...</td>
         </tr>
         <tr v-else-if="!logRows.length && !upcomingRows.length">
-          <td colspan="7" class="text-center text-grey-7">
+          <td colspan="8" class="text-center text-grey-7">
             No service history or predictions yet.
           </td>
         </tr>
@@ -37,6 +38,7 @@
           >
             <td class="text-left">{{ row.date || '—' }}</td>
             <td class="text-left">{{ row.name }}</td>
+            <td class="text-left">{{ row.service_type || '—' }}</td>
             <td class="text-right">{{ formatNumber(row.interval_miles) }}</td>
             <td class="text-right">{{ formatNumber(row.interval_months) }}</td>
             <td class="text-right">{{ descending ? '—' : formatCost(row.cost) }}</td>
@@ -44,7 +46,7 @@
             <td class="text-right" :class="alertClass(row)">{{ alertText(row) }}</td>
           </tr>
           <tr class="timeline-divider">
-            <td colspan="7" class="bg-secondary text-center text-white">
+            <td colspan="8" class="bg-secondary text-center text-white">
               {{
                 descending ? 'Predicted future services above' : 'Predicted future services below'
               }}
@@ -60,6 +62,7 @@
           >
             <td class="text-left">{{ row.date || '—' }}</td>
             <td class="text-left">{{ row.name }}</td>
+            <td class="text-left">{{ row.service_type || '—' }}</td>
             <td class="text-right">{{ formatNumber(row.interval_miles) }}</td>
             <td class="text-right">{{ formatNumber(row.interval_months) }}</td>
             <td class="text-right">{{ descending ? formatCost(row.cost) : '—' }}</td>
@@ -169,6 +172,7 @@ async function load() {
           date: service.next_date,
           auto: auto.label,
           name: service.name,
+          service_type: service.service_type,
           miles: service.next_miles,
           interval_miles: service.interval_miles,
           interval_months: service.interval_months,
@@ -181,7 +185,7 @@ async function load() {
       const { data, error: logError } = await supabase
         .from('service_log')
         .select(
-          'service_log_id, service_id, service_date, service_miles, name, total_cost, service_order!inner(auto_id, is_active)',
+          'service_log_id, service_id, service_date, service_miles, name, service_type, total_cost, service_order!inner(auto_id, is_active)',
         )
         .in('service_order.auto_id', autoIds)
         .eq('service_order.is_active', true)
@@ -198,6 +202,7 @@ async function load() {
         date: log.service_date ? String(log.service_date).slice(0, 10) : null,
         auto: autoLabels.get(autoId) || '',
         name: log.name || service?.name || '',
+        service_type: log.service_type ?? service?.service_type,
         miles: log.service_miles,
         interval_miles: service?.interval_miles ?? null,
         interval_months: service?.interval_months ?? null,

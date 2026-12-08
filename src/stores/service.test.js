@@ -75,15 +75,15 @@ test('service type survive creation, editing, reloading, and copying a schedule'
     appType: 'custom',
     plugins: [
       {
-        name: 'service-action-test-client',
+        name: 'service-type-test-client',
         enforce: 'pre',
         resolveId(id) {
           if (id.replaceAll('\\', '/').endsWith('/lib/supabase')) {
-            return '\0service-action-test-client'
+            return '\0service-type-test-client'
           }
         },
         load(id) {
-          if (id === '\0service-action-test-client') {
+          if (id === '\0service-type-test-client') {
             return 'export const supabase = globalThis.__serviceActionTestClient'
           }
         },

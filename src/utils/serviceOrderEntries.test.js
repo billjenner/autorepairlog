@@ -10,7 +10,7 @@ test('selecting or clearing a service updates its entry type without affecting o
   assert.deepEqual(other, { service_id: 8, service_type: 'S' })
 
   entry.service_type = 'S'
-  assert.equal(buildServiceLogEntry({}, {}, { service_id: 3 }, entry).service_action, 'S')
+  assert.equal(buildServiceLogEntry({}, {}, { service_id: 3 }, entry).service_type, 'S')
   setServiceEntrySelection(entry, { service_id: 4, service_type: null })
   assert.deepEqual(entry, { service_id: 4, service_type: 'I' })
   setServiceEntrySelection(entry, null)
@@ -30,7 +30,7 @@ test('service logs use their own notes instead of the order notes', () => {
   assert.deepEqual(buildServiceLogEntry(order, form, service, entry), {
     service_order_id: 7,
     service_id: 3,
-    service_action: 'R',
+    service_type: 'R',
     service_date: '2026-01-02',
     service_miles: 123,
     name: 'Oil change',
@@ -46,7 +46,7 @@ test('service logs use their own notes instead of the order notes', () => {
     'Other',
   )
   assert.equal(
-    buildServiceLogEntry(order, form, service, { ...entry, service_type: null }).service_action,
+    buildServiceLogEntry(order, form, service, { ...entry, service_type: null }).service_type,
     null,
   )
 })

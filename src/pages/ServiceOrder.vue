@@ -223,7 +223,7 @@
                     </template>
                   </q-input>
                   <q-select
-                    v-model="log.service_action"
+                    v-model="log.service_type"
                     class="q-mt-sm"
                     style="max-width: 40px"
                     :options="['I', 'R', 'S']"

@@ -62,16 +62,16 @@ test('service log writes preserve, change, and clear the optional service type',
         { service_type: 'R' },
       ),
     )
-    assert.equal(writes.at(-1).service_action, 'R')
+    assert.equal(writes.at(-1).service_type, 'R')
     assert.equal(Object.hasOwn(writes.at(-1), 'type'), false)
-    await store.updateServiceLog(1, { service_order_id: 1, name: 'Oil', service_action: 'I' })
-    assert.equal(writes.at(-1).service_action, 'I')
-    await store.updateServiceLog(1, { service_order_id: 1, name: 'Oil', service_action: 'S' })
-    assert.equal(writes.at(-1).service_action, 'S')
-    await store.updateServiceLog(1, { service_order_id: 1, name: 'Oil', service_action: '' })
-    assert.equal(writes.at(-1).service_action, null)
+    await store.updateServiceLog(1, { service_order_id: 1, name: 'Oil', service_type: 'I' })
+    assert.equal(writes.at(-1).service_type, 'I')
+    await store.updateServiceLog(1, { service_order_id: 1, name: 'Oil', service_type: 'S' })
+    assert.equal(writes.at(-1).service_type, 'S')
+    await store.updateServiceLog(1, { service_order_id: 1, name: 'Oil', service_type: '' })
+    assert.equal(writes.at(-1).service_type, null)
     await store.updateServiceLog(1, { service_order_id: 1, name: 'Oil' })
-    assert.equal(Object.hasOwn(writes.at(-1), 'service_action'), false)
+    assert.equal(Object.hasOwn(writes.at(-1), 'service_type'), false)
   } finally {
     await server.close()
     delete globalThis.__serviceLogTypeTestClient

@@ -23,8 +23,8 @@ CREATE TABLE public.service_log (
 );
 
 ALTER TABLE public.service_log
-ADD COLUMN service_action TEXT
-CHECK (service_action IN ('I', 'R', 'S')) DEFAULT 'I';
+ADD COLUMN service_type TEXT
+CHECK (service_type IN ('I', 'R', 'S')) DEFAULT 'I';
 
 
 -- ============================================================
