@@ -12,6 +12,7 @@ CREATE TABLE public.service_log (
     service_date TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     service_miles INTEGER NOT NULL,
     name TEXT NOT NULL,
+    service_type TEXT CHECK (service_type IN ('I', 'R', 'S')) DEFAULT 'I',
     description TEXT,
     notes TEXT,
 
