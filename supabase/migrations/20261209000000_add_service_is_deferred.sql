@@ -1,0 +1,2 @@
+ALTER TABLE public.service
+ADD COLUMN IF NOT EXISTS is_deferred BOOLEAN NOT NULL DEFAULT false;

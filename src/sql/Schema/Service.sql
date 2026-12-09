@@ -9,12 +9,13 @@ CREATE TABLE public.service (
     last_date DATE DEFAULT NULL,
     last_miles INTEGER DEFAULT NULL,
     allow_notifications BOOLEAN NOT NULL DEFAULT True,
+    is_deferred BOOLEAN NOT NULL DEFAULT false,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     created_date TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 ALTER TABLE public.service
-ADD COLUMN is_deferred BOOLEAN NOT NULL DEFAULT false;
+ADD COLUMN IF NOT EXISTS is_deferred BOOLEAN NOT NULL DEFAULT false;
 
 ALTER TABLE public.service
 ADD COLUMN allow_notifications BOOLEAN NOT NULL DEFAULT True;
