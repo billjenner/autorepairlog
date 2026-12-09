@@ -104,15 +104,19 @@ test('service type survive creation, editing, reloading, and copying a schedule'
         name: 'Maintenance',
         interval_months: 12,
         service_type: action,
+        is_deferred: action === 'R',
       })
       assert.equal(saved.service_type, action)
+      assert.equal(saved.is_deferred, action === 'R')
     }
 
     const updated = await services.updateService(1, {
       ...records[0],
       service_type: 'S',
+      is_deferred: true,
     })
     assert.equal(updated.service_type, 'S')
+    assert.equal(updated.is_deferred, true)
     assert.deepEqual(
       (await services.loadServices()).map((service) => service.service_type),
       ['S', 'R', 'S', null],
@@ -121,6 +125,10 @@ test('service type survive creation, editing, reloading, and copying a schedule'
     assert.deepEqual(
       records.filter((row) => row.schedule_id === 2).map((row) => row.service_type),
       ['S', 'R', 'S', null],
+    )
+    assert.deepEqual(
+      records.filter((row) => row.schedule_id === 2).map((row) => row.is_deferred),
+      [true, true, false, false],
     )
   } finally {
     await server.close()

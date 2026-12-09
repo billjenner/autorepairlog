@@ -564,27 +564,7 @@ async function deleteNewService(serviceId, removeRow) {
 }
 
 async function saveLastServiceValues(updates) {
-  const hasValue = (value) => Number(value) > 0
-  let startDate = null
-  let startDateLoaded = false
-  const resolved = []
-
-  for (const { never, interval_miles, interval_months, ...values } of updates) {
-    if (never) {
-      if (hasValue(interval_miles) || !hasValue(interval_months)) {
-        values.last_miles = 0
-      } else {
-        if (!startDateLoaded) {
-          startDate = await scheduleStore.fetchAutoStartDate(newScheduleAutoId.value)
-          startDateLoaded = true
-        }
-        values.last_date = startDate
-      }
-    }
-    resolved.push(values)
-  }
-
-  if (await scheduleStore.updateServiceLastValues(resolved)) {
+  if (await scheduleStore.updateServiceLastValues(updates)) {
     lastServiceDialogOpen.value = false
     notifySuccess($q, 'Services updated successfully.', { color: 'positive' })
     await load()

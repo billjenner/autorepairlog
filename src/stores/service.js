@@ -27,6 +27,7 @@ export const useServiceStore = defineStore('Service', {
             ? null
             : this.toNonNegativeInteger(service.last_miles),
         allow_notifications: Boolean(service.allow_notifications),
+        is_deferred: Boolean(service.is_deferred),
       }
     },
 

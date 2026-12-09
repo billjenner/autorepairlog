@@ -102,7 +102,11 @@
                 <div class="col-12 col-sm-2">
                   <q-select
                     v-model="form.service_type"
-                    :options="['I', 'R', 'S']"
+                    :options="serviceTypeOptions"
+                    option-label="label"
+                    option-value="value"
+                    emit-value
+                    map-options
                     label="Type"
                     clearable
                     filled
@@ -132,11 +136,10 @@
                   />
                 </div>
                 <div class="col-12">
-                  <q-toggle
-                    v-model="form.allow_notifications"
-                    dense
-                    label="Disable notifications"
-                  />
+                  <q-toggle v-model="form.allow_notifications" dense label="Allow notifications" />
+                </div>
+                <div class="col-12">
+                  <q-toggle v-model="form.is_deferred" dense label="Is deferred" />
                 </div>
                 <div class="col-12">
                   <q-toggle v-model="showNotes" dense label="Notes" />
@@ -260,13 +263,20 @@ const detailsOpen = computed({
 })
 const form = reactive(createEmptyForm())
 
+const serviceTypeOptions = [
+  { label: 'Inspect', value: 'I' },
+  { label: 'Replace', value: 'R' },
+  { label: 'Service/Repair', value: 'S' },
+]
+
 const columns = [
   { name: 'name', label: 'Name', field: 'name', align: 'left', sortable: true },
   {
     name: 'service_type',
     label: 'Action',
     field: 'service_type',
-    format: (value) => value || '—',
+    format: (value) =>
+      serviceTypeOptions.find((option) => option.value === value)?.label || value || '—',
     align: 'left',
     sortable: true,
   },
@@ -320,9 +330,17 @@ const columns = [
   },
   {
     name: 'allow_notifications',
-    label: 'Notifications',
+    label: 'Allow Notifications',
     field: 'allow_notifications',
-    format: (value) => (value ? 'Enabled' : 'Disabled'),
+    format: (value) => (value ? 'On' : 'Off'),
+    align: 'left',
+    sortable: true,
+  },
+  {
+    name: 'is_deferred',
+    label: 'Is Deferred',
+    field: 'is_deferred',
+    format: (value) => (value ? 'Yes' : 'No'),
     align: 'left',
     sortable: true,
   },
@@ -400,6 +418,7 @@ function createEmptyForm() {
     last_date: null,
     last_miles: null,
     allow_notifications: true,
+    is_deferred: false,
   }
 }
 
@@ -442,6 +461,7 @@ function editService(service) {
     last_date: service.last_date ? String(service.last_date).slice(0, 10) : null,
     last_miles: service.last_miles ?? null,
     allow_notifications: Boolean(service.allow_notifications),
+    is_deferred: Boolean(service.is_deferred),
   })
   selectedScheduleId.value = service.schedule_id
   editingServiceId.value = service.service_id

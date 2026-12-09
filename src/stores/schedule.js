@@ -4,7 +4,7 @@ import { fetchAccessibleProfileIds } from '../lib/accessibleProfiles'
 
 const SCHEDULE_SELECT =
   '*, auto:auto!inner(profile_id, isTemplate, is_active, year, make, model, color), ' +
-  'service(service_id, name, interval_miles, interval_months, last_date, last_miles, allow_notifications)'
+  'service(service_id, name, interval_miles, interval_months, last_date, last_miles, allow_notifications, is_deferred)'
 
 export function templateAutoLabel(auto) {
   if (!auto) {
@@ -185,7 +185,9 @@ export const useScheduleStore = defineStore('Schedule', {
     async copyServices(sourceScheduleId, targetScheduleId) {
       const { data: source, error: selectError } = await supabase
         .from('service')
-        .select('name, notes, service_type, interval_miles, interval_months, allow_notifications')
+        .select(
+          'name, notes, service_type, interval_miles, interval_months, allow_notifications, is_deferred',
+        )
         .eq('schedule_id', sourceScheduleId)
         .eq('is_active', true)
 
@@ -219,7 +221,7 @@ export const useScheduleStore = defineStore('Schedule', {
       const { data, error } = await supabase
         .from('service')
         .select(
-          'service_id, name, interval_miles, interval_months, last_date, last_miles, allow_notifications',
+          'service_id, name, interval_miles, interval_months, last_date, last_miles, allow_notifications, is_deferred',
         )
         .eq('schedule_id', scheduleId)
         .eq('is_active', true)
@@ -229,34 +231,6 @@ export const useScheduleStore = defineStore('Schedule', {
         return []
       }
       return data || []
-    },
-
-    // Purchase date of the auto, falling back to its earliest dated mileage record.
-    async fetchAutoStartDate(autoId) {
-      if (!supabase || !autoId) {
-        return null
-      }
-
-      const { data: auto } = await supabase
-        .from('auto')
-        .select('purchase_date')
-        .eq('auto_id', autoId)
-        .single()
-
-      if (auto?.purchase_date) {
-        return auto.purchase_date
-      }
-
-      const { data: mileage } = await supabase
-        .from('mileage')
-        .select('date')
-        .eq('auto_id', autoId)
-        .eq('is_active', true)
-        .not('date', 'is', null)
-        .order('date', { ascending: true })
-        .limit(1)
-
-      return mileage?.[0]?.date ?? null
     },
 
     async deleteService(serviceId) {
@@ -288,10 +262,16 @@ export const useScheduleStore = defineStore('Schedule', {
           return false
         }
 
-        for (const { service_id, last_miles, last_date, allow_notifications } of updates) {
+        for (const {
+          service_id,
+          last_miles,
+          last_date,
+          allow_notifications,
+          is_deferred,
+        } of updates) {
           const { error } = await supabase
             .from('service')
-            .update({ last_miles, last_date, allow_notifications })
+            .update({ last_miles, last_date, allow_notifications, is_deferred })
             .eq('service_id', service_id)
 
           if (error) {

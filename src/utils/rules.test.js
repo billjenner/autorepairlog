@@ -66,11 +66,12 @@ test('predictions use month intervals and query the current service columns', as
     const [auto] = await predictFutureServices(1, Date.UTC(2025, 0, 1))
     assert.equal(
       selections.schedule,
-      'schedule_id, auto_id, service(service_id, name, service_type, interval_miles, interval_months, last_miles, last_date, is_active, allow_notifications)',
+      'schedule_id, auto_id, service(service_id, name, service_type, interval_miles, interval_months, last_miles, last_date, is_active, allow_notifications, is_deferred)',
     )
     assert.equal(auto.services[0].next_date, '2026-02-28')
     assert.equal(auto.services[0].interval_months, 24)
     assert.equal(auto.services[0].service_type, 'I')
+    assert.equal(auto.services[0].is_deferred, false)
     assert.equal(
       predictServiceOccurrence(
         { last_date: '2024-02-29', interval_months: 0 },

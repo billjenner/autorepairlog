@@ -107,6 +107,7 @@ test('non-admin lists use all accessible profiles and surface RPC failures', asy
       last_date: null,
       last_miles: null,
       allow_notifications: false,
+      is_deferred: false,
     })
     selections.length = 0
     await schedule.loadSchedules({ isAdmin: true })
@@ -115,15 +116,18 @@ test('non-admin lists use all accessible profiles and surface RPC failures', asy
     await schedule.copyServices(1, 2)
     const scheduleSelection =
       '*, auto:auto!inner(profile_id, isTemplate, is_active, year, make, model, color), ' +
-      'service(service_id, name, interval_miles, interval_months, last_date, last_miles, allow_notifications)'
+      'service(service_id, name, interval_miles, interval_months, last_date, last_miles, allow_notifications, is_deferred)'
     assert.deepEqual(selections, [
       ['schedule', scheduleSelection],
       ['schedule', scheduleSelection],
       [
         'service',
-        'service_id, name, interval_miles, interval_months, last_date, last_miles, allow_notifications',
+        'service_id, name, interval_miles, interval_months, last_date, last_miles, allow_notifications, is_deferred',
       ],
-      ['service', 'name, notes, service_type, interval_miles, interval_months, allow_notifications'],
+      [
+        'service',
+        'name, notes, service_type, interval_miles, interval_months, allow_notifications, is_deferred',
+      ],
     ])
 
     calls.length = 0
