@@ -54,6 +54,9 @@ test('setup is incomplete only when an applicable checklist step needs attention
   records.schedules[0].service.push({ last_miles: null, last_date: null })
   assert.equal(await check(), true)
 
+  records.schedules[0].service[1].is_deferred = true
+  assert.equal(await check(), false)
+
   profile.use_maintenance_tracking = false
   assert.equal(await check(), false)
 })

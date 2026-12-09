@@ -10,6 +10,10 @@ function hasMileageValue(value) {
   return value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value))
 }
 
+function isServiceComplete(service) {
+  return Boolean(service.is_deferred) || hasValue(service)
+}
+
 export async function loadSetupProgress(
   profile,
   { autoStore, mileageStore, serviceStore, scheduleStore },
@@ -106,15 +110,16 @@ export function getSetupSteps(progress) {
         id: 5,
         title: 'Record a last service',
         description: 'Enter the last mileage or date for at least one scheduled service.',
-        complete: progress.services.some(hasValue),
+        complete: progress.services.some(isServiceComplete),
         to: '/schedule',
         action: 'Update Last Service',
       },
       {
         id: 6,
         title: 'Complete service history',
-        description: 'Enter a last mileage or date for every active scheduled service.',
-        complete: progress.services.length > 0 && progress.services.every(hasValue),
+        description:
+          'Enter a last mileage or date for every active scheduled service or defer.',
+        complete: progress.services.length > 0 && progress.services.every(isServiceComplete),
         to: '/schedule',
         action: 'Review Services',
       },
