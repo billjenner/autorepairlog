@@ -5,7 +5,11 @@
     @update:model-value="emit('update:modelValue', $event)"
   >
     <q-card style="width: 1100px; max-width: 95vw">
-      <q-card-section class="text-h6">Enter last service details</q-card-section>
+      <q-card-section>
+        <div class="text-h6">Enter last service details</div>
+        <div class="text-caption">Percent completed: {{ completion }}%</div>
+        <q-linear-progress :value="completion / 100" color="positive" class="q-mt-sm" />
+      </q-card-section>
       <q-card-section class="q-pt-none">
         <div v-if="missingCount" class="text-h5 text-bold text-center q-ma-xl">
           Enter either Last Miles or Last Date for every service ({{ missingCount }} remaining).
@@ -118,6 +122,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { serviceCompletion } from '@/utils/lastServiceCompletion'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -128,6 +133,7 @@ const emit = defineEmits(['update:modelValue', 'save', 'delete'])
 
 const rows = ref([])
 const initialMissingCount = ref(0)
+const completion = computed(() => serviceCompletion(rows.value))
 
 function removeRow(row) {
   emit('delete', row.service_id, () => {

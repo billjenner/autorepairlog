@@ -1,8 +1,4 @@
-export function lastServiceCompletion(schedules, autoId) {
-  const services = schedules
-    .filter((schedule) => schedule.auto_id === autoId)
-    .flatMap((schedule) => schedule.service || [])
-
+export function serviceCompletion(services) {
   if (!services.length) {
     return 0
   }
@@ -16,4 +12,12 @@ export function lastServiceCompletion(schedules, autoId) {
   ).length
 
   return Math.round((completed / services.length) * 100)
+}
+
+export function lastServiceCompletion(schedules, autoId) {
+  const services = schedules
+    .filter((schedule) => schedule.auto_id === autoId)
+    .flatMap((schedule) => schedule.service || [])
+
+  return serviceCompletion(services)
 }
