@@ -284,6 +284,17 @@
                       />
                     </q-btn>
                   </template>
+                  <template v-else-if="col.name === 'default'">
+                    <q-radio
+                      :model-value="currentDefaultAutoId"
+                      :val="props.row.auto_id"
+                      :aria-label="`Set ${autoLabel(props.row)} as default auto`"
+                      :disable="!profileId || savingDefaultAuto"
+                      dense
+                      @click.stop
+                      @update:model-value="setDefaultAuto"
+                    />
+                  </template>
                   <template v-else-if="col.name === 'actions'">
                     <q-btn
                       flat
@@ -390,6 +401,7 @@ const photoFile = ref(null)
 const photoPreviewUrl = ref(null)
 const attachedPhotoPath = ref(null)
 const autoPhotoUrls = ref({})
+const savingDefaultAuto = ref(false)
 let photoUrlRequestId = 0
 let loadedLatest = null
 const form = reactive(createEmptyForm())
@@ -400,6 +412,7 @@ const columns = [
   { name: 'make', label: 'Make', field: 'make', align: 'left', sortable: true },
   { name: 'model', label: 'Model', field: 'model', align: 'left', sortable: true },
   { name: 'color', label: 'Color', field: 'color', align: 'left', sortable: true },
+  { name: 'default', label: 'Default', field: 'auto_id', align: 'center' },
   { name: 'actions', label: '', field: 'auto_id', align: 'right' },
 ]
 
@@ -437,7 +450,14 @@ const autoOptions = computed(() =>
     value: auto.auto_id,
   })),
 )
-const profileId = computed(() => profileStore.currentProfile?.profile_id || null)
+const profileId = computed(() =>
+  profileStore.currentProfile?.user_id === currentUserId.value
+    ? profileStore.currentProfile?.profile_id || null
+    : null,
+)
+const currentDefaultAutoId = computed(() =>
+  profileId.value ? (profileStore.currentProfile?.default_auto_id ?? null) : null,
+)
 const canUseAutoTemplates = computed(() => Number(profileStore.currentProfile?.admin_level) >= 5)
 const confirmDeleteOpen = computed({
   get: () => Boolean(pendingDeleteAuto.value),
@@ -591,6 +611,22 @@ async function loadAuto() {
     if (profileStore.error) {
       autoStore.error = profileStore.error
     }
+  }
+}
+
+async function setDefaultAuto(autoId) {
+  if (savingDefaultAuto.value || !profileId.value || autoId === currentDefaultAutoId.value) {
+    return
+  }
+
+  savingDefaultAuto.value = true
+  try {
+    const profile = await profileStore.setDefaultAuto(currentUserId.value, autoId)
+    if (!profile) {
+      $q.notify({ color: 'negative', message: profileStore.error || 'Unable to set default auto.' })
+    }
+  } finally {
+    savingDefaultAuto.value = false
   }
 }
 

@@ -41,7 +41,7 @@ test('profile payload preserves explicit tracking preferences without overwritin
   }
 })
 
-test('tracking preferences and disclaimer acknowledgment require successful profile updates', async () => {
+test('profile updates persist preferences, disclaimer acknowledgment, and default auto', async () => {
   const calls = []
   let response = null
   const client = {
@@ -160,6 +160,33 @@ test('tracking preferences and disclaimer acknowledgment require successful prof
     calls.length = 0
     assert.equal(await store.acknowledgeDisclaimer(null), null)
     assert.match(store.error, /No current user/)
+    assert.deepEqual(calls, [])
+
+    calls.length = 0
+    const withDefault = { ...acknowledged, default_auto_id: 23 }
+    response = { data: withDefault, error: null }
+    assert.deepEqual(await store.setDefaultAuto('user-1', 23), withDefault)
+    assert.deepEqual(calls, [
+      ['from', 'profile'],
+      ['update', { default_auto_id: 23 }],
+      ['eq', 'user_id', 'user-1'],
+    ])
+    assert.deepEqual(store.currentProfile, withDefault)
+    assert.deepEqual(store.profile[0], withDefault)
+
+    response = { data: null, error: new Error('Database unavailable') }
+    assert.equal(await store.setDefaultAuto('user-1', 24), null)
+    assert.equal(store.error, 'Database unavailable')
+    assert.deepEqual(store.currentProfile, withDefault)
+
+    store.currentProfile = { user_id: 'user-2', default_auto_id: 30 }
+    response = { data: { ...withDefault, default_auto_id: 24 }, error: null }
+    assert.equal((await store.setDefaultAuto('user-1', 24)).default_auto_id, 24)
+    assert.equal(store.currentProfile.default_auto_id, 30)
+
+    calls.length = 0
+    assert.equal(await store.setDefaultAuto('user-1', null), null)
+    assert.match(store.error, /user and auto/)
     assert.deepEqual(calls, [])
   } finally {
     await server.close()
