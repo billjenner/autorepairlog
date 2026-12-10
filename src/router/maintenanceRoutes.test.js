@@ -25,6 +25,12 @@ test('auto page has a single route that requires authentication', () => {
   assert.equal(autoRoutes[0].meta.requiresAuth, true)
 })
 
+test('manage autos requires authentication and administrator access', () => {
+  const route = routes[0].children.find((item) => item.path === 'manage-autos')
+  assert.equal(route.meta.requiresAuth, true)
+  assert.equal(route.meta.requiresAdmin, true)
+})
+
 test('help page is public', () => {
   const helpRoutes = routes[0].children.filter((item) => item.path === 'help')
   assert.equal(helpRoutes.length, 1)

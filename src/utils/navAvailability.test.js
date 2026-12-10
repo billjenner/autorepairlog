@@ -36,3 +36,10 @@ test('maintenance navigation is hidden without affecting dashboard or fuel', () 
   assert.equal(disabled['/auto'], true)
   assert.equal(deriveNavVisibility(availability, true)['/schedule'], true)
 })
+
+test('manage autos navigation requires a logged-in administrator, even without autos', () => {
+  const availability = { hasAuto: false, hasSchedule: false, hasDashboard: false }
+  assert.equal(deriveNavVisibility(availability, true, true, true, true)['/manage-autos'], true)
+  assert.equal(deriveNavVisibility(availability, true, true, true, false)['/manage-autos'], false)
+  assert.equal(deriveNavVisibility(availability, false, true, true, true)['/manage-autos'], false)
+})

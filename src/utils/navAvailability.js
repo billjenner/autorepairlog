@@ -14,12 +14,14 @@ export const EMPTY_AVAILABILITY = Object.freeze({
 //  - active auto: show auto; fuel and schedule also require their tracking preferences
 //  - active auto and schedule: show service options if maintenance tracking is enabled
 //  - dashboard: only when the dashboard schedule check found something
+//  - manage autos: only for logged-in administrators
 // This is the single place these rules live; toolbar and drawer both consume it.
 export function deriveNavVisibility(
   availability,
   loggedIn = false,
   useFuelTracking = true,
   useMaintenanceTracking = true,
+  isAdmin = false,
 ) {
   const { hasAuto, hasSchedule, hasDashboard } = { ...EMPTY_AVAILABILITY, ...availability }
   if (!loggedIn) {
@@ -31,6 +33,7 @@ export function deriveNavVisibility(
       '/service-order': false,
       '/service-log': false,
       '/dashboard': false,
+      '/manage-autos': false,
     }
   }
 
@@ -45,6 +48,7 @@ export function deriveNavVisibility(
     '/service-order': service,
     '/service-log': service,
     '/dashboard': hasAuto && hasDashboard,
+    '/manage-autos': isAdmin,
   }
 }
 

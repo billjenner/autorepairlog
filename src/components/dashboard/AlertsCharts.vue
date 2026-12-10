@@ -11,7 +11,9 @@
         :key="chart.service_id"
         class="col-12 col-sm-4 col-md-2 column items-center"
       >
-        <div class="text-caption text-grey-7 text-center q-mb-sm">{{ chart.title }}</div>
+        <div class="text-caption text-grey-7 text-center q-mb-sm">
+          <strong>{{ chart.title }}</strong><span v-if="!chart.isDeferred"> ({{ chart.percent }}%)</span>
+        </div>
         <div v-if="chart.isDeferred" class="text-caption text-grey-7 text-center">
           Is deferred - currently this service is not in use.
         </div>
@@ -88,7 +90,8 @@ function buildChart(service, milesPerDay) {
   return {
     service_id: service.service_id,
     remainingDays,
-    title: `${service.name} (${percent}%)`,
+    title: service.name,
+    percent,
     data: {
       labels: ['Interval Used', 'Remaining'],
       datasets: [

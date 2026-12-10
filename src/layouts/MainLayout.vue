@@ -3,11 +3,12 @@
     <q-header elevated color="primary">
       <q-toolbar>
         <q-btn
-          v-if="$q.screen.lt.md"
+          v-if="$q.screen.lt.md || navVisible['/manage-autos']"
           flat
           dense
           round
           icon="menu"
+          aria-label="Toggle navigation menu"
           @click="leftDrawerOpen = !leftDrawerOpen"
         />
         <q-toolbar-title>
@@ -271,6 +272,18 @@
             <q-item-section>Auto</q-item-section>
           </q-item>
           <q-item
+            v-if="navVisible['/manage-autos']"
+            clickable
+            v-ripple
+            :active="route.path === '/manage-autos'"
+            @click="navigateAndClose('/manage-autos')"
+          >
+            <q-item-section avatar>
+              <q-icon name="manage_accounts" color="accent" />
+            </q-item-section>
+            <q-item-section>Manage Autos</q-item-section>
+          </q-item>
+          <q-item
             v-if="navVisible['/schedule']"
             clickable
             v-ripple
@@ -525,6 +538,8 @@ const navVisible = computed(() =>
       profileStore.currentProfile?.use_fuel_tracking !== false,
     profileStore.currentProfile?.user_id === usersStore.currentUser?.user_id &&
       profileStore.currentProfile?.use_maintenance_tracking !== false,
+    profileStore.currentProfile?.user_id === usersStore.currentUser?.user_id &&
+      Number(profileStore.currentProfile?.admin_level) > 0,
   ),
 )
 

@@ -119,9 +119,13 @@ test('deferred services appear without charts, including when no usage can be ca
     }
 
     let nodes = await render()
-    let text = nodes.filter((node) => node.type === 'text').map((node) => node.text)
+    let text = nodes.filter((node) => node.type === 'text').map((node) => node.text.trim())
     assert.equal(nodes.filter((node) => node.type === 'pie-chart').length, 1)
-    assert.ok(text.some((value) => /^Oil \(\d+%\)$/.test(value)))
+    assert.ok(text.some((value) => /^\(\d+%\)$/.test(value)))
+    assert.deepEqual(
+      nodes.filter((node) => node.type === 'strong').map((node) => node.children[0].text),
+      ['Oil', 'Tires', 'Inspection'],
+    )
     assert.ok(text.includes('Tires'))
     assert.ok(text.includes('Inspection'))
     assert.equal(
@@ -133,7 +137,7 @@ test('deferred services appear without charts, including when no usage can be ca
 
     globalThis.__alertsChartsTest.ids = [2]
     nodes = await render()
-    text = nodes.filter((node) => node.type === 'text').map((node) => node.text)
+    text = nodes.filter((node) => node.type === 'text').map((node) => node.text.trim())
     assert.equal(nodes.filter((node) => node.type === 'pie-chart').length, 0)
     assert.ok(text.includes('Tires'))
     assert.ok(!text.includes('No services to chart for this auto.'))

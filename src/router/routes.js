@@ -153,6 +153,19 @@ const routes = [
         },
       },
       {
+        path: 'manage-autos',
+        component: () => import('@/pages/ManageAutos.vue'),
+        meta: {
+          requiresAuth: true,
+          requiresAdmin: true,
+          seo: {
+            title: 'Manage Autos',
+            description: 'Manage all auto records.',
+            canonicalPath: '/manage-autos',
+          },
+        },
+      },
+      {
         path: 'mileage',
         component: () => import('@/pages/Mileage.vue'),
         meta: {

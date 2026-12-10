@@ -1,0 +1,163 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { createPinia, setActivePinia } from 'pinia'
+import { createServer } from 'vite'
+
+test('admin auto management loads all records, edits details and handles permanent deletion', async () => {
+  const calls = []
+  const removedPhotos = []
+  let response = { data: [], error: null, count: 0 }
+  let pages = null
+  globalThis.__autoManagementTestClient = {
+    from(table) {
+      calls.push(['from', table])
+      return {
+        select(fields, options) {
+          calls.push(['select', fields, options])
+          return this
+        },
+        order(field, options) {
+          calls.push(['order', field, options])
+          return this
+        },
+        range(from, to) {
+          calls.push(['range', from, to])
+          return this
+        },
+        update(payload) {
+          calls.push(['update', payload])
+          return this
+        },
+        eq(field, value) {
+          calls.push(['eq', field, value])
+          return this
+        },
+        single() {
+          return Promise.resolve(response)
+        },
+        then(resolve) {
+          resolve(pages ? pages.shift() : response)
+        },
+      }
+    },
+    rpc(name, payload) {
+      calls.push(['rpc', name, payload])
+      return Promise.resolve(response)
+    },
+    storage: {
+      from() {
+        return {
+          upload: async () => ({ error: null }),
+          remove: async (paths) => {
+            removedPhotos.push(...paths)
+            return { error: null }
+          },
+        }
+      },
+    },
+  }
+  const server = await createServer({
+    configFile: false,
+    server: { middlewareMode: true, hmr: false },
+    appType: 'custom',
+    plugins: [
+      {
+        name: 'auto-management-test-client',
+        enforce: 'pre',
+        resolveId(id) {
+          if (id.replaceAll('\\', '/').endsWith('/lib/supabase')) {
+            return '\0auto-management-test-client'
+          }
+        },
+        load(id) {
+          if (id === '\0auto-management-test-client') {
+            return 'export const supabase = globalThis.__autoManagementTestClient'
+          }
+        },
+      },
+    ],
+  })
+
+  try {
+    const { useAutoStore } = await server.ssrLoadModule('/src/stores/auto.js')
+    setActivePinia(createPinia())
+    const store = useAutoStore()
+    const auto = {
+      auto_id: 7,
+      profile_id: 3,
+      make: 'Old',
+      is_active: false,
+      schedule: [{ schedule_id: 9, is_active: false }],
+    }
+    response = { data: [auto], error: null, count: 1 }
+    assert.deepEqual(await store.loadManagedAutos(), [auto])
+    assert.deepEqual(calls, [
+      ['from', 'auto'],
+      ['select', '*, schedule(schedule_id, is_active)', { count: 'exact' }],
+      ['order', 'auto_id', { ascending: true }],
+      ['range', 0, 999],
+    ])
+
+    calls.length = 0
+    const secondAuto = { ...auto, auto_id: 8 }
+    pages = [
+      { data: [auto], error: null, count: 2 },
+      { data: [secondAuto], error: null, count: 2 },
+    ]
+    assert.deepEqual(await store.loadManagedAutos(), [auto, secondAuto])
+    assert.deepEqual(
+      calls.filter((call) => call[0] === 'range'),
+      [
+        ['range', 0, 999],
+        ['range', 1, 1000],
+      ],
+    )
+    pages = null
+
+    calls.length = 0
+    response = { data: { auto_id: 7, profile_id: 3, make: 'New', is_active: true }, error: null }
+    await store.updateManagedAuto(3, 7, {
+      make: ' New ',
+      model: 'A',
+      is_active: true,
+      isTemplate: false,
+    })
+    assert.equal(store.managedAutos[0].make, 'New')
+    assert.equal(store.managedAutos[0].is_active, true)
+    assert.deepEqual(store.managedAutos[0].schedule, auto.schedule)
+    assert.ok(calls.some((call) => call[0] === 'update' && call[1].is_active === true))
+    assert.ok(calls.some((call) => call[0] === 'eq' && call[1] === 'profile_id' && call[2] === 3))
+
+    store.auto = [{ auto_id: 7, photo_url: 'stale-photo' }]
+    response = { data: { auto_id: 7, photo_url: 'new-photo' }, error: null }
+    await store.uploadAutoPhoto(
+      3,
+      7,
+      { type: 'image/png', size: 10, name: 'photo.png' },
+      'managed-photo',
+    )
+    assert.deepEqual(removedPhotos, ['managed-photo'])
+    assert.deepEqual(store.managedAutos[0].schedule, auto.schedule)
+    response = { data: { auto_id: 7, photo_url: null }, error: null }
+    await store.removeAutoPhoto(3, 7, 'new-photo')
+    assert.deepEqual(removedPhotos, ['managed-photo', 'new-photo'])
+
+    response = { data: null, error: new Error('Deletion denied') }
+    assert.equal(await store.permanentlyDeleteAuto(7), false)
+    assert.equal(store.error, 'Deletion denied')
+    assert.equal(store.managedAutos.length, 2)
+
+    response = { data: false, error: null }
+    assert.equal(await store.permanentlyDeleteAuto(7), false)
+    assert.match(store.error, /no longer exists/)
+    assert.equal(store.managedAutos.length, 2)
+
+    response = { data: true, error: null }
+    assert.equal(await store.permanentlyDeleteAuto(7), true)
+    assert.deepEqual(calls.at(-1), ['rpc', 'admin_delete_auto', { target_auto_id: 7 }])
+    assert.deepEqual(store.managedAutos, [secondAuto])
+  } finally {
+    delete globalThis.__autoManagementTestClient
+    await server.close()
+  }
+})
