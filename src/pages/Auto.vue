@@ -611,6 +611,15 @@ async function saveAuto() {
     editingOwnerProfileId.value = savedAuto.profile_id
   }
 
+  const profile = await profileStore.setDefaultAutoIfMissing(
+    savedAuto.profile_id,
+    savedAuto.auto_id,
+  )
+  if (!profile) {
+    autoStore.error = `Auto saved, but its default could not be set: ${profileStore.error}`
+    return
+  }
+
   if (photoFile.value) {
     savedAuto = await autoStore.uploadAutoPhoto(
       savedAuto.profile_id,

@@ -191,6 +191,55 @@ export const useProfileStore = defineStore('Profile', {
       }
     },
 
+    async setDefaultAutoIfMissing(profileId, autoId) {
+      this.error = null
+      if (!supabase) {
+        this.error = 'Supabase client is not configured.'
+        return null
+      }
+      if (!profileId || !autoId) {
+        this.error = 'A profile and auto are required to set the default auto.'
+        return null
+      }
+
+      const { data, error } = await supabase
+        .from('profile')
+        .update({ default_auto_id: autoId })
+        .eq('profile_id', profileId)
+        .is('default_auto_id', null)
+        .select()
+        .maybeSingle()
+
+      if (error) {
+        this.error = error.message
+        return null
+      }
+
+      let profile = data
+      if (!profile) {
+        const result = await supabase
+          .from('profile')
+          .select('*')
+          .eq('profile_id', profileId)
+          .single()
+        if (result.error) {
+          this.error = result.error.message
+          return null
+        }
+        profile = result.data
+        if (profile.default_auto_id == null) {
+          this.error = 'Unable to set the default auto.'
+          return null
+        }
+      }
+
+      if (this.currentProfile?.profile_id === profileId) {
+        this.currentProfile = profile
+      }
+      this.profile = this.profile.map((item) => (item.profile_id === profileId ? profile : item))
+      return profile
+    },
+
     async saveProfile(userId, profile = {}) {
       this.error = null
 
