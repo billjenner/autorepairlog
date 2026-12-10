@@ -1,0 +1,144 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { createRenderer, nextTick } from 'vue'
+import { compileScript, parse } from '@vue/compiler-sfc'
+import { createServer } from 'vite'
+
+test('deferred services appear without charts, including when no usage can be calculated', async () => {
+  const active = {
+    service_id: 1,
+    name: 'Oil',
+    interval_months: 12,
+    last_date: '2025-01-01',
+    is_deferred: false,
+  }
+  const deferred = [
+    { service_id: 2, name: 'Tires', is_deferred: true },
+    { ...active, service_id: 3, name: 'Inspection', is_deferred: true },
+  ]
+  globalThis.__alertsChartsTest = {
+    ids: [1, 2, 3],
+    services: [active, ...deferred, { ...deferred[0], service_id: 4, name: 'Other schedule' }],
+  }
+  const server = await createServer({
+    configFile: false,
+    server: { middlewareMode: true, hmr: false },
+    appType: 'custom',
+    ssr: { noExternal: ['vue-chartjs'] },
+    plugins: [
+      {
+        name: 'alerts-charts-test-mocks',
+        enforce: 'pre',
+        resolveId(id) {
+          if (
+            [
+              '@/lib/supabase',
+              '@/utils/rules',
+              '@/components/AutoHeading.vue',
+              'vue-chartjs',
+            ].includes(id)
+          ) {
+            return `\0test:${id}`
+          }
+        },
+        load(id) {
+          if (id.replaceAll('\\', '/').endsWith('/src/components/dashboard/AlertsCharts.vue')) {
+            const { descriptor } = parse(readFileSync(id, 'utf8'))
+            return compileScript(descriptor, { id: 'alerts-charts-test', inlineTemplate: true })
+              .content
+          }
+          if (id === '\0test:@/lib/supabase') {
+            return `export const supabase = { from() { return {
+              select() { return this }, eq() { return this },
+              then(resolve) { resolve({ data: globalThis.__alertsChartsTest.ids.map(service_id => ({ service_id })), error: null }) }
+            } } }`
+          }
+          if (id === '\0test:@/utils/rules') {
+            return `export const predictFutureServices = async () => [{ auto_id: 10, miles_per_day: null, services: globalThis.__alertsChartsTest.services }]
+              export const calculateCurrentMileage = () => null`
+          }
+          if (id === '\0test:@/components/AutoHeading.vue') {
+            return `export default { render() { return null } }`
+          }
+          if (id === '\0test:vue-chartjs') {
+            return `import { h } from 'vue'; export const Pie = { render() { return h('pie-chart') } }`
+          }
+        },
+      },
+    ],
+  })
+
+  const renderer = createRenderer({
+    createElement: (type) => ({ type, children: [] }),
+    createText: (text) => ({ type: 'text', text }),
+    createComment: (text) => ({ type: 'comment', text }),
+    setText: (node, text) => {
+      node.text = text
+    },
+    setElementText: (node, text) => {
+      node.children = [{ type: 'text', text }]
+    },
+    patchProp: () => {},
+    insert(node, parent, anchor) {
+      node.parent = parent
+      const index = anchor ? parent.children.indexOf(anchor) : -1
+      if (index < 0) parent.children.push(node)
+      else parent.children.splice(index, 0, node)
+    },
+    remove(node) {
+      const index = node.parent?.children.indexOf(node) ?? -1
+      if (index >= 0) node.parent.children.splice(index, 1)
+    },
+    parentNode: (node) => node.parent,
+    nextSibling(node) {
+      const siblings = node.parent?.children || []
+      return siblings[siblings.indexOf(node) + 1] || null
+    },
+  })
+
+  try {
+    const { default: AlertsCharts } = await server.ssrLoadModule(
+      '/src/components/dashboard/AlertsCharts.vue',
+    )
+    async function render() {
+      const root = { children: [] }
+      const app = renderer.createApp(AlertsCharts, { profileId: 1, autoId: 10, scheduleId: 20 })
+      app.component('q-banner', { render: () => null })
+      app.mount(root)
+      await new Promise((resolve) => setImmediate(resolve))
+      await nextTick()
+      const nodes = []
+      function visit(node) {
+        nodes.push(node)
+        node.children?.forEach(visit)
+      }
+      visit(root)
+      app.unmount()
+      return nodes
+    }
+
+    let nodes = await render()
+    let text = nodes.filter((node) => node.type === 'text').map((node) => node.text)
+    assert.equal(nodes.filter((node) => node.type === 'pie-chart').length, 1)
+    assert.ok(text.some((value) => /^Oil \(\d+%\)$/.test(value)))
+    assert.ok(text.includes('Tires'))
+    assert.ok(text.includes('Inspection'))
+    assert.equal(
+      text.filter((value) => value === 'Is deferred - currently this service is not in use.')
+        .length,
+      2,
+    )
+    assert.ok(!text.includes('Other schedule'))
+
+    globalThis.__alertsChartsTest.ids = [2]
+    nodes = await render()
+    text = nodes.filter((node) => node.type === 'text').map((node) => node.text)
+    assert.equal(nodes.filter((node) => node.type === 'pie-chart').length, 0)
+    assert.ok(text.includes('Tires'))
+    assert.ok(!text.includes('No services to chart for this auto.'))
+  } finally {
+    delete globalThis.__alertsChartsTest
+    await server.close()
+  }
+})
