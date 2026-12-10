@@ -4,13 +4,16 @@
     persistent
     @update:model-value="emit('update:modelValue', $event)"
   >
-    <q-card style="width: 96vw; max-width: 96vw; container-type: inline-size">
-      <q-card-section>
+    <q-card
+      class="service-dialog-card"
+      style="width: 96vw; max-width: 96vw; container-type: inline-size"
+    >
+      <q-card-section class="service-dialog-header">
         <div class="text-h6">Enter last service details</div>
         <div class="text-caption">Percent completed: {{ completion }}%</div>
         <q-linear-progress :value="completion / 100" color="positive" class="q-mt-sm" />
       </q-card-section>
-      <q-card-section class="q-pt-none">
+      <q-card-section class="q-pt-none service-dialog-content">
         <div v-if="missingCount" class="text-h5 text-bold text-center q-ma-xl">
           Enter either Last Miles or Last Date for every service ({{ missingCount }} remaining).
         </div>
@@ -108,7 +111,7 @@
           </tbody>
         </q-markup-table>
       </q-card-section>
-      <q-card-actions align="right">
+      <q-card-actions class="service-dialog-actions" align="right">
         <q-btn flat label="Skip for now" :disable="loading" v-close-popup />
         <q-btn
           label="Save updates"
@@ -204,6 +207,22 @@ function save() {
 </script>
 
 <style scoped>
+.service-dialog-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.service-dialog-header,
+.service-dialog-actions {
+  flex: none;
+}
+
+.service-dialog-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
 .service-name {
   max-width: 40cqw;
   white-space: normal;
