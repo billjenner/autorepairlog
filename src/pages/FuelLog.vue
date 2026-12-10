@@ -802,7 +802,14 @@ async function load() {
     return
   }
   const autos = await autoStore.loadAuto(profile?.profile_id)
-  if (request !== loadRequest) return
+  if (request !== loadRequest || currentUserId.value !== userId) return
+  if (
+    !selectedAutoId.value &&
+    profile.default_auto_id != null &&
+    autoOptions.value.some((auto) => auto.value === profile.default_auto_id)
+  ) {
+    selectedAutoId.value = profile.default_auto_id
+  }
   await fuelLogStore.loadFuelLogs(autos.map((auto) => auto.auto_id))
   if (request !== loadRequest) return
   await fuelLogStore.loadFuelTypes()

@@ -500,8 +500,11 @@ async function load() {
   scheduleDataLoaded.value = true
 
   const requestedAutoId = Number(route.query.autoId)
+  const defaultAuto = autoOptions.value.find((auto) => auto.value === profile?.default_auto_id)
   if (autoOptions.value.some((auto) => auto.value === requestedAutoId)) {
     form.auto_id = requestedAutoId
+  } else if (!form.auto_id && defaultAuto) {
+    form.auto_id = defaultAuto.value
   } else if (!form.auto_id && autoOptions.value.length === 1) {
     form.auto_id = autoOptions.value[0].value
   }

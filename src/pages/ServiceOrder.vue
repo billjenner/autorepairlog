@@ -1152,9 +1152,16 @@ async function load() {
     }),
     serviceStore.loadServices(),
   ])
+  if (currentUserId.value !== userId) return
   const requestedAutoId = Number(route.query.autoId)
   if (serviceOrderStore.autoOptions.some((auto) => auto.auto_id === requestedAutoId)) {
     selectedAutoId.value = requestedAutoId
+  } else if (
+    !selectedAutoId.value &&
+    profile?.default_auto_id != null &&
+    serviceOrderStore.autoOptions.some((auto) => auto.auto_id === profile.default_auto_id)
+  ) {
+    selectedAutoId.value = profile.default_auto_id
   }
   if (route.query.search) {
     searchText.value = String(route.query.search)

@@ -418,13 +418,23 @@ async function load() {
     return
   }
 
-  const profile = await profileStore.loadCurrentProfile(currentUserId.value)
+  const userId = currentUserId.value
+  const profile = await profileStore.loadCurrentProfile(userId)
+  if (currentUserId.value !== userId) return
   const isAdmin = Number(profile?.admin_level) > 0
   await serviceLogStore.loadOrderOptions({
     isAdmin,
     profileId: profile?.profile_id,
   })
   await serviceLogStore.loadServiceLogs()
+  if (currentUserId.value !== userId) return
+  if (
+    !selectedAutoId.value &&
+    profile?.default_auto_id != null &&
+    autoOptions.value.some((auto) => auto.value === profile.default_auto_id)
+  ) {
+    selectedAutoId.value = profile.default_auto_id
+  }
 }
 
 async function saveServiceLog() {

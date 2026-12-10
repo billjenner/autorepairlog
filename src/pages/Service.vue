@@ -496,6 +496,14 @@ async function load() {
   await serviceStore.loadServices()
   await loadPredictions(profile?.profile_id)
   applyRouteSchedule()
+  if (!selectedScheduleId.value && profile?.default_auto_id != null) {
+    const defaultSchedule = serviceStore.scheduleOptions.find(
+      (schedule) => schedule.auto_id === profile.default_auto_id,
+    )
+    if (defaultSchedule) {
+      selectedScheduleId.value = defaultSchedule.schedule_id
+    }
+  }
 }
 
 // Preselect the schedule passed from the Schedule page (?schedule_id=...).
