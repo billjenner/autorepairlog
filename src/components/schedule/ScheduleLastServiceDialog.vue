@@ -4,7 +4,7 @@
     persistent
     @update:model-value="emit('update:modelValue', $event)"
   >
-    <q-card style="width: 1100px; max-width: 95vw">
+    <q-card style="width: 96vw; max-width: 96vw; container-type: inline-size">
       <q-card-section>
         <div class="text-h6">Enter last service details</div>
         <div class="text-caption">Percent completed: {{ completion }}%</div>
@@ -29,7 +29,9 @@
           </thead>
           <tbody>
             <tr v-for="row in rows" :key="row.service_id">
-              <td class="text-left">{{ row.name }}</td>
+              <td class="text-left">
+                <div class="service-name">{{ row.name }}</div>
+              </td>
               <td class="text-right">{{ row.interval_miles ?? '' }}</td>
               <td class="text-right">{{ row.interval_months ?? '' }}</td>
               <td class="text-center">
@@ -200,3 +202,11 @@ function save() {
   )
 }
 </script>
+
+<style scoped>
+.service-name {
+  max-width: 40cqw;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+</style>
