@@ -179,7 +179,8 @@
             :rows="visibleServices"
             :columns="columns"
             :loading="serviceStore.loading"
-            :pagination="{ rowsPerPage: 25 }"
+            :table-row-class-fn="serviceRowClass"
+            :pagination="{ sortBy: 'name', descending: false, rowsPerPage: 25 }"
             :rows-per-page-options="[10, 25, 50, 0]"
             row-key="service_id"
             flat
@@ -346,6 +347,10 @@ const columns = [
   },
   { name: 'actions', label: '', field: 'service_id', align: 'right' },
 ]
+
+function serviceRowClass(row) {
+  return row.is_deferred ? 'bg-grey-2' : ''
+}
 
 const predictions = ref(new Map())
 
