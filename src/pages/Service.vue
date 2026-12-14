@@ -349,7 +349,7 @@ const columns = [
 ]
 
 function serviceRowClass(row) {
-  return row.is_deferred ? 'bg-grey-2' : ''
+  return row.is_deferred ? 'bg-grey-5' : ''
 }
 
 const predictions = ref(new Map())
