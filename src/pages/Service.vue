@@ -303,17 +303,23 @@ const columns = [
   {
     name: 'last_miles',
     label: 'Last Service Miles',
-    field: 'last_miles',
-    format: (value) =>
-      value === null || value === undefined ? '—' : Number(value).toLocaleString(),
+    field: (row) => row.last_miles ?? predictionFor(row)?.estimated_last_miles ?? null,
+    format: (value, row) =>
+      value === null || value === undefined
+        ? '—'
+        : `${row.last_miles == null ? '(est) ' : ''}${Number(value).toLocaleString()}`,
     align: 'right',
     sortable: true,
   },
   {
     name: 'next_miles',
     label: 'Next Service Miles',
-    field: (row) => predictionFor(row)?.next_miles ?? null,
-    format: (value) => (value === null ? '—' : Number(value).toLocaleString()),
+    field: (row) =>
+      predictionFor(row)?.next_miles ?? predictionFor(row)?.estimated_next_miles ?? null,
+    format: (value, row) =>
+      value === null
+        ? '—'
+        : `${row.last_miles == null ? '(est) ' : ''}${Number(value).toLocaleString()}`,
     align: 'right',
     sortable: true,
   },
@@ -322,7 +328,7 @@ const columns = [
     label: 'Last Service Date',
     field: (row) =>
       row.last_date ? String(row.last_date).slice(0, 10) : predictionFor(row)?.estimated_last_date,
-    format: (value) => value || '—',
+    format: (value, row) => (value ? `${row.last_date ? '' : '(est) '}${value}` : '—'),
     align: 'right',
     sortable: true,
   },
@@ -330,7 +336,10 @@ const columns = [
     name: 'next_date',
     label: 'Next Service Date',
     field: (row) => predictionFor(row)?.next_date ?? null,
-    format: (value) => value || '—',
+    format: (value, row) =>
+      value
+        ? `${!row.last_date && predictionFor(row)?.estimated_last_date ? '(est) ' : ''}${value}`
+        : '—',
     align: 'right',
     sortable: true,
   },

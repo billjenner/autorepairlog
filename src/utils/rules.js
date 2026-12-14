@@ -61,6 +61,10 @@ export function calculateCurrentMileage(lastMiles, lastDate, milesPerDay, today 
   return Math.round(miles + daysSince * rate)
 }
 
+function nextServiceMiles(lastMiles, intervalMiles) {
+  return lastMiles !== null && intervalMiles > 0 ? lastMiles + intervalMiles : null
+}
+
 // Predicts when a service is next due from its last occurrence and the auto's driving rate.
 export function predictServiceOccurrence(service, { latestMiles, milesPerDay, today }) {
   const lastMiles = toNumberOrNull(service.last_miles)
@@ -68,12 +72,8 @@ export function predictServiceOccurrence(service, { latestMiles, milesPerDay, to
   const intervalMiles = toNumberOrNull(service.interval_miles)
   const intervalMonths = toNumberOrNull(service.interval_months)
 
-  let nextMiles = null
-  let milesToGo = null
-  if (lastMiles !== null && intervalMiles > 0) {
-    nextMiles = lastMiles + intervalMiles
-    if (latestMiles !== null) milesToGo = nextMiles - latestMiles
-  }
+  const nextMiles = nextServiceMiles(lastMiles, intervalMiles)
+  const milesToGo = nextMiles !== null && latestMiles !== null ? nextMiles - latestMiles : null
 
   const candidates = []
 
@@ -100,18 +100,22 @@ export function predictServiceOccurrence(service, { latestMiles, milesPerDay, to
   }
 }
 
-// Interpolate between recorded readings rather than extrapolating beyond known mileage.
-export function estimateLastServiceDate(service, { auto, mileage = [] }) {
-  const lastMiles = toNumberOrNull(service.last_miles)
-  if (lastMiles === null) return null
-
-  const points = [
+function mileagePoints(auto, mileage) {
+  return [
     { miles: auto?.purchase_mileage, date: auto?.purchase_date },
     ...mileage,
   ]
     .map((row) => ({ miles: toNumberOrNull(row.miles), day: toUtcDay(row.date) }))
     .filter((point) => point.miles !== null && point.day !== null)
     .sort((a, b) => a.day - b.day || a.miles - b.miles)
+}
+
+// Interpolate between recorded readings rather than extrapolating beyond known mileage.
+export function estimateLastServiceDate(service, { auto, mileage = [] }) {
+  const lastMiles = toNumberOrNull(service.last_miles)
+  if (lastMiles === null) return null
+
+  const points = mileagePoints(auto, mileage)
 
   const exact = points.findLast((point) => point.miles === lastMiles)
   if (exact) return formatDay(exact.day)
@@ -123,6 +127,25 @@ export function estimateLastServiceDate(service, { auto, mileage = [] }) {
       const fraction = (lastMiles - earlier.miles) / (later.miles - earlier.miles)
       const estimate = earlier.day + fraction * (later.day - earlier.day)
       return formatDay(Math.round(estimate / MS_PER_DAY) * MS_PER_DAY)
+    }
+  }
+  return null
+}
+
+export function estimateLastServiceMiles(service, { auto, mileage = [] }) {
+  const lastDay = toUtcDay(service.last_date)
+  if (lastDay === null) return null
+
+  const points = mileagePoints(auto, mileage)
+  const exact = points.findLast((point) => point.day === lastDay)
+  if (exact) return exact.miles
+
+  for (let i = 1; i < points.length; i++) {
+    const earlier = points[i - 1]
+    const later = points[i]
+    if (earlier.day < lastDay && lastDay < later.day && earlier.miles <= later.miles) {
+      const fraction = (lastDay - earlier.day) / (later.day - earlier.day)
+      return Math.round(earlier.miles + fraction * (later.miles - earlier.miles))
     }
   }
   return null
@@ -181,6 +204,10 @@ export async function predictFutureServices(profileId, today = Date.now(), inclu
         const estimatedLastDate = service.last_date
           ? null
           : estimateLastServiceDate(service, { auto, mileage: rows })
+        const estimatedLastMiles =
+          toNumberOrNull(service.last_miles) === null
+            ? estimateLastServiceMiles(service, { auto, mileage: rows })
+            : null
         return {
           service_id: service.service_id,
           name: service.name,
@@ -192,6 +219,11 @@ export async function predictFutureServices(profileId, today = Date.now(), inclu
           allow_notifications: Boolean(service.allow_notifications),
           is_deferred: Boolean(service.is_deferred),
           estimated_last_date: estimatedLastDate,
+          estimated_last_miles: estimatedLastMiles,
+          estimated_next_miles: nextServiceMiles(
+            estimatedLastMiles,
+            toNumberOrNull(service.interval_miles),
+          ),
           ...predictServiceOccurrence(
             { ...service, last_date: service.last_date || estimatedLastDate },
             { latestMiles, milesPerDay, today: todayDay },

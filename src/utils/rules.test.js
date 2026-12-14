@@ -61,8 +61,12 @@ test('predictions use month intervals and query the current service columns', as
     ],
   })
   try {
-    const { predictFutureServices, predictServiceOccurrence, estimateLastServiceDate } =
-      await server.ssrLoadModule('/src/utils/rules.js')
+    const {
+      predictFutureServices,
+      predictServiceOccurrence,
+      estimateLastServiceDate,
+      estimateLastServiceMiles,
+    } = await server.ssrLoadModule('/src/utils/rules.js')
     const [auto] = await predictFutureServices(1, Date.UTC(2025, 0, 1))
     assert.equal(
       selections.schedule,
@@ -102,6 +106,43 @@ test('predictions use month intervals and query the current service columns', as
     )
     assert.equal(estimateLastServiceDate({ last_miles: 8000 }, { auto: {}, mileage }), null)
     assert.equal(estimateLastServiceDate({ last_miles: 6500 }, { auto: {}, mileage }), null)
+    assert.equal(
+      estimateLastServiceMiles({ last_date: '2026-11-21' }, { auto: {}, mileage }),
+      7490,
+    )
+    assert.equal(
+      estimateLastServiceMiles({ last_date: '2026-11-06' }, { auto: {}, mileage }),
+      7200,
+    )
+    assert.equal(
+      estimateLastServiceMiles(
+        { last_date: '2026-10-19' },
+        { auto: { purchase_mileage: 6000, purchase_date: '2026-10-01' }, mileage },
+      ),
+      6514,
+    )
+    assert.equal(estimateLastServiceMiles({ last_date: '2026-12-08' }, { auto: {}, mileage }), null)
+    assert.equal(estimateLastServiceMiles({ last_date: '2026-11-04' }, { auto: {}, mileage }), null)
+    assert.equal(
+      estimateLastServiceMiles(
+        { last_date: '2026-11-06' },
+        { auto: {}, mileage: [{ miles: 0, date: '2026-11-06' }] },
+      ),
+      0,
+    )
+    assert.equal(
+      estimateLastServiceMiles(
+        { last_date: '2026-11-06' },
+        {
+          auto: {},
+          mileage: [
+            { miles: 100, date: '2026-11-05' },
+            { miles: 50, date: '2026-11-07' },
+          ],
+        },
+      ),
+      null,
+    )
 
     data.auto[0] = { auto_id: 1 }
     data.mileage = mileage.map((row) => ({ ...row, auto_id: 1 }))
@@ -121,6 +162,41 @@ test('predictions use month intervals and query the current service columns', as
     const [recordedAuto] = await predictFutureServices(1, Date.UTC(2026, 11, 14))
     assert.equal(recordedAuto.services[0].estimated_last_date, null)
     assert.equal(recordedAuto.services[0].next_date, '2027-10-20')
+
+    data.schedule[0].service[0].last_miles = null
+    data.schedule[0].service[0].last_date = '2026-11-21'
+    const [estimatedMilesAuto] = await predictFutureServices(1, Date.UTC(2026, 11, 14))
+    assert.equal(estimatedMilesAuto.services[0].estimated_last_miles, 7490)
+    assert.equal(estimatedMilesAuto.services[0].last_miles, null)
+    assert.equal(estimatedMilesAuto.services[0].next_miles, null)
+    assert.equal(estimatedMilesAuto.services[0].estimated_next_miles, 22490)
+    assert.equal(estimatedMilesAuto.services[0].next_date, '2027-11-21')
+
+    data.schedule[0].service[0].interval_miles = 0
+    const [noIntervalAuto] = await predictFutureServices(1, Date.UTC(2026, 11, 14))
+    assert.equal(noIntervalAuto.services[0].estimated_next_miles, null)
+
+    data.schedule[0].service[0].interval_miles = null
+    const [missingIntervalAuto] = await predictFutureServices(1, Date.UTC(2026, 11, 14))
+    assert.equal(missingIntervalAuto.services[0].estimated_next_miles, null)
+
+    data.schedule[0].service[0].last_miles = 0
+    data.schedule[0].service[0].interval_miles = 15000
+    const [recordedMilesAuto] = await predictFutureServices(1, Date.UTC(2026, 11, 14))
+    assert.equal(recordedMilesAuto.services[0].estimated_last_miles, null)
+    assert.equal(recordedMilesAuto.services[0].last_miles, 0)
+    assert.equal(recordedMilesAuto.services[0].next_miles, 15000)
+    assert.equal(recordedMilesAuto.services[0].estimated_next_miles, null)
+
+    data.schedule[0].service[0].last_miles = null
+    data.schedule[0].service[0].last_date = '2026-12-08'
+    const [missingEstimateAuto] = await predictFutureServices(1, Date.UTC(2026, 11, 14))
+    assert.equal(missingEstimateAuto.services[0].estimated_next_miles, null)
+
+    data.mileage.push({ auto_id: 1, miles: 0, date: '2026-10-01' })
+    data.schedule[0].service[0].last_date = '2026-10-01'
+    const [zeroEstimateAuto] = await predictFutureServices(1, Date.UTC(2026, 11, 14))
+    assert.equal(zeroEstimateAuto.services[0].estimated_next_miles, 15000)
   } finally {
     delete globalThis.__rulesTestClient
     await server.close()
