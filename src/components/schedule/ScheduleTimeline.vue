@@ -5,17 +5,17 @@
     <q-markup-table flat bordered dense>
       <thead>
         <tr class="bg-accent text-white">
-          <th class="text-left cursor-pointer" @click="descending = !descending">
+          <th class="text-left cursor-pointer service-date" @click="descending = !descending">
             Service Date
             <q-icon :name="descending ? 'arrow_downward' : 'arrow_upward'" size="16px" />
           </th>
-          <th class="text-right">Service Miles</th>
+          <th class="text-right service-miles">Service Miles</th>
           <th class="text-left">Name</th>
-          <th class="text-left">Service type</th>
-          <th class="text-right">Interval miles</th>
-          <th class="text-right">Interval months</th>
-          <th class="text-right">Cost</th>
-          <th class="text-right">Reminder</th>
+          <th class="text-left compact-column">Service type</th>
+          <th class="text-right compact-column">Interval miles</th>
+          <th class="text-right compact-column">Interval months</th>
+          <th class="text-right compact-column">Cost</th>
+          <th class="text-right compact-column">Reminder</th>
         </tr>
       </thead>
       <tbody>
@@ -36,14 +36,16 @@
               'timeline-estimated-row': row.key.startsWith('service-'),
             }"
           >
-            <td class="text-left">{{ row.date || '—' }}</td>
-            <td class="text-right">{{ formatNumber(row.miles) }}</td>
+            <td class="text-left service-date">{{ row.date || '—' }}</td>
+            <td class="text-right service-miles">{{ formatNumber(row.miles) }}</td>
             <td class="text-left">{{ row.name }}</td>
-            <td class="text-left">{{ row.service_type || '—' }}</td>
-            <td class="text-right">{{ formatNumber(row.interval_miles) }}</td>
-            <td class="text-right">{{ formatNumber(row.interval_months) }}</td>
-            <td class="text-right">{{ descending ? '—' : formatCost(row.cost) }}</td>
-            <td class="text-right" :class="reminderClass(row)">{{ reminderText(row) }}</td>
+            <td class="text-left compact-column">{{ row.service_type || '—' }}</td>
+            <td class="text-right compact-column">{{ formatNumber(row.interval_miles) }}</td>
+            <td class="text-right compact-column">{{ formatNumber(row.interval_months) }}</td>
+            <td class="text-right compact-column">{{ descending ? '—' : formatCost(row.cost) }}</td>
+            <td class="text-right compact-column" :class="reminderClass(row)">
+              {{ reminderText(row) }}
+            </td>
           </tr>
           <tr class="timeline-divider">
             <td colspan="8" class="bg-secondary text-center text-white">
@@ -60,14 +62,16 @@
               'timeline-estimated-row': row.key.startsWith('service-'),
             }"
           >
-            <td class="text-left">{{ row.date || '—' }}</td>
-            <td class="text-right">{{ formatNumber(row.miles) }}</td>
+            <td class="text-left service-date">{{ row.date || '—' }}</td>
+            <td class="text-right service-miles">{{ formatNumber(row.miles) }}</td>
             <td class="text-left">{{ row.name }}</td>
-            <td class="text-left">{{ row.service_type || '—' }}</td>
-            <td class="text-right">{{ formatNumber(row.interval_miles) }}</td>
-            <td class="text-right">{{ formatNumber(row.interval_months) }}</td>
-            <td class="text-right">{{ descending ? formatCost(row.cost) : '—' }}</td>
-            <td class="text-right" :class="reminderClass(row)">{{ reminderText(row) }}</td>
+            <td class="text-left compact-column">{{ row.service_type || '—' }}</td>
+            <td class="text-right compact-column">{{ formatNumber(row.interval_miles) }}</td>
+            <td class="text-right compact-column">{{ formatNumber(row.interval_months) }}</td>
+            <td class="text-right compact-column">{{ descending ? formatCost(row.cost) : '—' }}</td>
+            <td class="text-right compact-column" :class="reminderClass(row)">
+              {{ reminderText(row) }}
+            </td>
           </tr>
         </template>
       </tbody>
@@ -227,6 +231,13 @@ watch(() => [props.profileId, props.refreshKey, props.autoId], load, { immediate
 </script>
 
 <style scoped>
+.service-date,
+.service-miles,
+.compact-column {
+  width: 1%;
+  white-space: nowrap;
+}
+
 .timeline-estimated-row > td {
   background-color: #fdfbf2;
 }
