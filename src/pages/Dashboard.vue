@@ -20,12 +20,12 @@
           <q-btn
             v-if="maintenanceTracking"
             flat
-            :color="activeSection === 'alerts' ? 'white' : 'accent'"
-            label="Alerts"
+            :color="activeSection === 'reminders' ? 'white' : 'accent'"
+            label="Reminders"
             no-caps
             class="text-h6"
-            :class="activeSection === 'alerts' ? 'bg-accent' : 'bg-white'"
-            @click="activeSection = 'alerts'"
+            :class="activeSection === 'reminders' ? 'bg-accent' : 'bg-white'"
+            @click="activeSection = 'reminders'"
           />
           <q-btn
             flat
@@ -59,8 +59,8 @@
           :auto-id="selectedSchedule.auto_id"
         />
 
-        <AlertsCharts
-          v-if="maintenanceTracking && activeSection === 'alerts' && selectedSchedule"
+        <RemindersCharts
+          v-if="maintenanceTracking && activeSection === 'reminders' && selectedSchedule"
           class="q-pa-md"
           :profile-id="selectedSchedule.auto?.profile_id"
           :auto-id="selectedSchedule.auto_id"
@@ -73,7 +73,7 @@
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
-import AlertsCharts from '@/components/dashboard/AlertsCharts.vue'
+import RemindersCharts from '@/components/dashboard/RemindersCharts.vue'
 import CostsSummary from '@/components/dashboard/CostsSummary.vue'
 import ExportsList from '@/components/dashboard/ExportsList.vue'
 import { useServiceStore } from '@/stores/service'
@@ -85,7 +85,7 @@ const serviceStore = useServiceStore()
 const usersStore = useUsersStore()
 const profileStore = useProfileStore()
 const selectedScheduleId = ref(null)
-const activeSection = ref('alerts')
+const activeSection = ref('reminders')
 const dashboardSchedules = ref([])
 const selectedSchedule = computed(() =>
   dashboardSchedules.value.find((s) => s.schedule_id === selectedScheduleId.value),
@@ -124,7 +124,12 @@ watch(
     profileStore.currentProfile?.use_maintenance_tracking,
   ],
   ([profileUserId, userId, enabled]) => {
-    if (userId && profileUserId === userId && enabled === false && activeSection.value === 'alerts') {
+    if (
+      userId &&
+      profileUserId === userId &&
+      enabled === false &&
+      activeSection.value === 'reminders'
+    ) {
       activeSection.value = 'costs'
     }
   },

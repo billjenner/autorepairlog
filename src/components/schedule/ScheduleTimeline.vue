@@ -15,7 +15,7 @@
           <th class="text-right">Interval months</th>
           <th class="text-right">Cost</th>
           <th class="text-right">Miles</th>
-          <th class="text-right">Alert</th>
+          <th class="text-right">Reminder</th>
         </tr>
       </thead>
       <tbody>
@@ -43,7 +43,7 @@
             <td class="text-right">{{ formatNumber(row.interval_months) }}</td>
             <td class="text-right">{{ descending ? '—' : formatCost(row.cost) }}</td>
             <td class="text-right">{{ formatNumber(row.miles) }}</td>
-            <td class="text-right" :class="alertClass(row)">{{ alertText(row) }}</td>
+            <td class="text-right" :class="reminderClass(row)">{{ reminderText(row) }}</td>
           </tr>
           <tr class="timeline-divider">
             <td colspan="8" class="bg-secondary text-center text-white">
@@ -67,7 +67,7 @@
             <td class="text-right">{{ formatNumber(row.interval_months) }}</td>
             <td class="text-right">{{ descending ? formatCost(row.cost) : '—' }}</td>
             <td class="text-right">{{ formatNumber(row.miles) }}</td>
-            <td class="text-right" :class="alertClass(row)">{{ alertText(row) }}</td>
+            <td class="text-right" :class="reminderClass(row)">{{ reminderText(row) }}</td>
           </tr>
         </template>
       </tbody>
@@ -117,21 +117,21 @@ function byDate(a, b) {
   return a.date.localeCompare(b.date)
 }
 
-// Days from today to the predicted date (negative when overdue); service log rows have no alert.
-function alertDays(row) {
+// Days from today to the predicted date (negative when overdue); service log rows have no reminder.
+function reminderDays(row) {
   if (row.key.startsWith('log-') || !row.date) return null
   const now = new Date()
   const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
   return Math.round((Date.parse(`${row.date}T00:00:00Z`) - today) / 86400000)
 }
 
-function alertText(row) {
-  const days = alertDays(row)
+function reminderText(row) {
+  const days = reminderDays(row)
   return days === null ? '' : `${days} day${Math.abs(days) === 1 ? '' : 's'}`
 }
 
-function alertClass(row) {
-  const days = alertDays(row)
+function reminderClass(row) {
+  const days = reminderDays(row)
   if (days === null) return ''
   return days < 0 ? 'text-negative text-bold' : days <= 30 ? 'text-warning text-bold' : ''
 }

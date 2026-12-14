@@ -12,7 +12,8 @@
         class="col-12 col-sm-4 col-md-2 column items-center"
       >
         <div class="text-caption text-grey-7 text-center q-mb-sm">
-          <strong>{{ chart.title }}</strong><span v-if="!chart.isDeferred"> ({{ chart.percent }}%)</span>
+          <strong>{{ chart.title }}</strong
+          ><span v-if="!chart.isDeferred"> ({{ chart.percent }}%)</span>
         </div>
         <div v-if="chart.isDeferred" class="text-caption text-grey-7 text-center">
           Is deferred - currently this service is not in use.
@@ -146,7 +147,7 @@ async function load() {
     if (currentRequest === requestId) charts.value = next
   } catch (err) {
     if (currentRequest !== requestId) return
-    error.value = err.message || 'Unable to load alerts.'
+    error.value = err.message || 'Unable to load reminders.'
     charts.value = []
   } finally {
     if (currentRequest === requestId) loading.value = false

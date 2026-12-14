@@ -17,7 +17,7 @@ test('deferred services appear without charts, including when no usage can be ca
     { service_id: 2, name: 'Tires', is_deferred: true },
     { ...active, service_id: 3, name: 'Inspection', is_deferred: true },
   ]
-  globalThis.__alertsChartsTest = {
+  globalThis.__remindersChartsTest = {
     ids: [1, 2, 3],
     services: [active, ...deferred, { ...deferred[0], service_id: 4, name: 'Other schedule' }],
   }
@@ -28,7 +28,7 @@ test('deferred services appear without charts, including when no usage can be ca
     ssr: { noExternal: ['vue-chartjs'] },
     plugins: [
       {
-        name: 'alerts-charts-test-mocks',
+        name: 'reminders-charts-test-mocks',
         enforce: 'pre',
         resolveId(id) {
           if (
@@ -43,19 +43,19 @@ test('deferred services appear without charts, including when no usage can be ca
           }
         },
         load(id) {
-          if (id.replaceAll('\\', '/').endsWith('/src/components/dashboard/AlertsCharts.vue')) {
+          if (id.replaceAll('\\', '/').endsWith('/src/components/dashboard/RemindersCharts.vue')) {
             const { descriptor } = parse(readFileSync(id, 'utf8'))
-            return compileScript(descriptor, { id: 'alerts-charts-test', inlineTemplate: true })
+            return compileScript(descriptor, { id: 'reminders-charts-test', inlineTemplate: true })
               .content
           }
           if (id === '\0test:@/lib/supabase') {
             return `export const supabase = { from() { return {
               select() { return this }, eq() { return this },
-              then(resolve) { resolve({ data: globalThis.__alertsChartsTest.ids.map(service_id => ({ service_id })), error: null }) }
+              then(resolve) { resolve({ data: globalThis.__remindersChartsTest.ids.map(service_id => ({ service_id })), error: null }) }
             } } }`
           }
           if (id === '\0test:@/utils/rules') {
-            return `export const predictFutureServices = async () => [{ auto_id: 10, miles_per_day: null, services: globalThis.__alertsChartsTest.services }]
+            return `export const predictFutureServices = async () => [{ auto_id: 10, miles_per_day: null, services: globalThis.__remindersChartsTest.services }]
               export const calculateCurrentMileage = () => null`
           }
           if (id === '\0test:@/components/AutoHeading.vue') {
@@ -98,12 +98,12 @@ test('deferred services appear without charts, including when no usage can be ca
   })
 
   try {
-    const { default: AlertsCharts } = await server.ssrLoadModule(
-      '/src/components/dashboard/AlertsCharts.vue',
+    const { default: RemindersCharts } = await server.ssrLoadModule(
+      '/src/components/dashboard/RemindersCharts.vue',
     )
     async function render() {
       const root = { children: [] }
-      const app = renderer.createApp(AlertsCharts, { profileId: 1, autoId: 10, scheduleId: 20 })
+      const app = renderer.createApp(RemindersCharts, { profileId: 1, autoId: 10, scheduleId: 20 })
       app.component('q-banner', { render: () => null })
       app.mount(root)
       await new Promise((resolve) => setImmediate(resolve))
@@ -135,14 +135,14 @@ test('deferred services appear without charts, including when no usage can be ca
     )
     assert.ok(!text.includes('Other schedule'))
 
-    globalThis.__alertsChartsTest.ids = [2]
+    globalThis.__remindersChartsTest.ids = [2]
     nodes = await render()
     text = nodes.filter((node) => node.type === 'text').map((node) => node.text.trim())
     assert.equal(nodes.filter((node) => node.type === 'pie-chart').length, 0)
     assert.ok(text.includes('Tires'))
     assert.ok(!text.includes('No services to chart for this auto.'))
   } finally {
-    delete globalThis.__alertsChartsTest
+    delete globalThis.__remindersChartsTest
     await server.close()
   }
 })

@@ -87,19 +87,22 @@ test('admin auto management loads all records, edits details and handles permane
       profile_id: 3,
       make: 'Old',
       is_active: false,
-      schedule: [{ schedule_id: 9, is_active: false }],
+      schedule: [
+        { schedule_id: 9, is_active: false, service: [{ count: 3 }] },
+        { schedule_id: 10, is_active: true, service: [{ count: 0 }] },
+      ],
     }
     response = { data: [auto], error: null, count: 1 }
     assert.deepEqual(await store.loadManagedAutos(), [auto])
     assert.deepEqual(calls, [
       ['from', 'auto'],
-      ['select', '*, schedule(schedule_id, is_active)', { count: 'exact' }],
+      ['select', '*, schedule(schedule_id, is_active, service(count))', { count: 'exact' }],
       ['order', 'auto_id', { ascending: true }],
       ['range', 0, 999],
     ])
 
     calls.length = 0
-    const secondAuto = { ...auto, auto_id: 8 }
+    const secondAuto = { ...auto, auto_id: 8, schedule: [] }
     pages = [
       { data: [auto], error: null, count: 2 },
       { data: [secondAuto], error: null, count: 2 },

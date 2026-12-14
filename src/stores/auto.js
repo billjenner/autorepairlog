@@ -132,7 +132,7 @@ export const useAutoStore = defineStore('Auto', {
         do {
           const { data, error, count: total } = await supabase
             .from('auto')
-            .select('*, schedule(schedule_id, is_active)', { count: 'exact' })
+            .select('*, schedule(schedule_id, is_active, service(count))', { count: 'exact' })
             .order('auto_id', { ascending: true })
             .range(autos.length, autos.length + 999)
           if (error) {

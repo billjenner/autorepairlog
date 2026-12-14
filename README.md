@@ -71,7 +71,7 @@ By combining historical records with mileage-based and calendar-based estimates,
 
 ### 🔔 Reminders & Notifications
 
-- Review estimated service intervals in Dashboard Alerts.
+- Review estimated service intervals in Dashboard Reminders.
 - Receive in-app notifications for past-due services when maintenance tracking and in-app
   notifications are enabled and the service permits notifications.
 
@@ -85,7 +85,7 @@ By combining historical records with mileage-based and calendar-based estimates,
   from the navigation menu so the checklist can be revisited.
 - Acknowledging the Getting Started disclaimer saves that acknowledgment to the user's profile.
 - Turn fuel tracking and maintenance tracking on or off in Profile. Disabling maintenance tracking
-  hides its pages and Dashboard Alerts and stops maintenance notifications; disabling fuel tracking
+  hides its pages and Dashboard Reminders and stops maintenance notifications; disabling fuel tracking
   hides Fuel navigation.
 - Manage shared-user email entries in Profile. When both users list each other's verified account
   email, each can view and edit the other's autos and related records. Removing either entry
@@ -110,9 +110,9 @@ By combining historical records with mileage-based and calendar-based estimates,
 
 ![Auto details](public/ScreenShots/AutoDetails.jpg)
 
-### Service alerts
+### Service reminders
 
-![Service alerts](public/ScreenShots/ServiceAlerts.jpg)
+![Service reminders](public/ScreenShots/ServiceReminders.jpg)
 
 ### Service schedule
 

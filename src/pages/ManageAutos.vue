@@ -32,6 +32,14 @@
               <span v-if="!props.row.schedule?.length">—</span>
             </q-td>
           </template>
+          <template #body-cell-service-count="props">
+            <q-td :props="props">
+              <div v-for="schedule in props.row.schedule" :key="schedule.schedule_id">
+                {{ schedule.service[0].count }}
+              </div>
+              <span v-if="!props.row.schedule?.length">—</span>
+            </q-td>
+          </template>
           <template #body-cell-actions="props">
             <q-td :props="props">
               <q-btn flat dense color="primary" label="Edit" @click="editAuto(props.row)" />
@@ -243,6 +251,7 @@ const columns = [
     align: 'left',
   },
   { name: 'schedules', label: 'Schedules', field: 'schedule', align: 'left' },
+  { name: 'service-count', label: 'Services', field: 'schedule', align: 'left' },
   { name: 'actions', label: '', field: 'auto_id', align: 'right' },
 ]
 

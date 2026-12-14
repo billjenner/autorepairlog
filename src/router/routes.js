@@ -197,7 +197,7 @@ const routes = [
           requiresAuth: true,
           seo: {
             title: 'Dashboard',
-            description: 'View alerts, costs and exports for your autos.',
+            description: 'View reminders, costs and exports for your autos.',
             canonicalPath: '/dashboard',
           },
         },

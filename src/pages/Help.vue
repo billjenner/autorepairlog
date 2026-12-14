@@ -68,9 +68,11 @@
                       </p>
                     </div>
                     <div class="q-mt-md">
-                      <div class="text-subtitle1 text-weight-medium">Alerts and notifications</div>
+                      <div class="text-subtitle1 text-weight-medium">
+                        Reminders and notifications
+                      </div>
                       <p>
-                        View estimated service intervals in Dashboard Alerts. When maintenance
+                        View estimated service intervals in Dashboard Reminders. When maintenance
                         tracking and in-app notifications are enabled, the app can notify you about
                         past-due services whose notifications are enabled.
                       </p>
