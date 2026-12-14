@@ -6,15 +6,15 @@
       <thead>
         <tr class="bg-accent text-white">
           <th class="text-left cursor-pointer" @click="descending = !descending">
-            Date
+            Service Date
             <q-icon :name="descending ? 'arrow_downward' : 'arrow_upward'" size="16px" />
           </th>
+          <th class="text-right">Service Miles</th>
           <th class="text-left">Name</th>
           <th class="text-left">Service type</th>
           <th class="text-right">Interval miles</th>
           <th class="text-right">Interval months</th>
           <th class="text-right">Cost</th>
-          <th class="text-right">Miles</th>
           <th class="text-right">Reminder</th>
         </tr>
       </thead>
@@ -37,12 +37,12 @@
             }"
           >
             <td class="text-left">{{ row.date || '—' }}</td>
+            <td class="text-right">{{ formatNumber(row.miles) }}</td>
             <td class="text-left">{{ row.name }}</td>
             <td class="text-left">{{ row.service_type || '—' }}</td>
             <td class="text-right">{{ formatNumber(row.interval_miles) }}</td>
             <td class="text-right">{{ formatNumber(row.interval_months) }}</td>
             <td class="text-right">{{ descending ? '—' : formatCost(row.cost) }}</td>
-            <td class="text-right">{{ formatNumber(row.miles) }}</td>
             <td class="text-right" :class="reminderClass(row)">{{ reminderText(row) }}</td>
           </tr>
           <tr class="timeline-divider">
@@ -61,12 +61,12 @@
             }"
           >
             <td class="text-left">{{ row.date || '—' }}</td>
+            <td class="text-right">{{ formatNumber(row.miles) }}</td>
             <td class="text-left">{{ row.name }}</td>
             <td class="text-left">{{ row.service_type || '—' }}</td>
             <td class="text-right">{{ formatNumber(row.interval_miles) }}</td>
             <td class="text-right">{{ formatNumber(row.interval_months) }}</td>
             <td class="text-right">{{ descending ? formatCost(row.cost) : '—' }}</td>
-            <td class="text-right">{{ formatNumber(row.miles) }}</td>
             <td class="text-right" :class="reminderClass(row)">{{ reminderText(row) }}</td>
           </tr>
         </template>
