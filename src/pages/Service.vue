@@ -79,9 +79,11 @@
                 </div>
                 <div class="col-12 col-sm-3">
                   <q-input
-                    v-model="form.last_date"
-                    type="date"
-                    label="Last service date"
+                    v-model="form.last_miles"
+                    type="number"
+                    label="Last service miles"
+                    min="0"
+                    step="1"
                     clearable
                     filled
                     dense
@@ -89,11 +91,9 @@
                 </div>
                 <div class="col-12 col-sm-3">
                   <q-input
-                    v-model="form.last_miles"
-                    type="number"
-                    label="Last service miles"
-                    min="0"
-                    step="1"
+                    v-model="form.last_date"
+                    type="date"
+                    label="Last service date"
                     clearable
                     filled
                     dense
@@ -189,6 +189,11 @@
             table-header-class="bg-accent text-white"
             no-data-label="No service records yet."
           >
+            <template #body-cell-is_deferred="props">
+              <q-td :props="props" :class="{ 'text-negative': props.row.is_deferred }">
+                {{ props.value }}
+              </q-td>
+            </template>
             <template #body-cell-actions="props">
               <q-td :props="props" class="text-right">
                 <q-btn
@@ -305,19 +310,19 @@ const columns = [
     sortable: true,
   },
   {
+    name: 'next_miles',
+    label: 'Next Service Miles',
+    field: (row) => predictionFor(row)?.next_miles ?? null,
+    format: (value) => (value === null ? '—' : Number(value).toLocaleString()),
+    align: 'right',
+    sortable: true,
+  },
+  {
     name: 'last_date',
     label: 'Last Service Date',
     field: (row) =>
       row.last_date ? String(row.last_date).slice(0, 10) : predictionFor(row)?.estimated_last_date,
     format: (value) => value || '—',
-    align: 'right',
-    sortable: true,
-  },
-  {
-    name: 'next_miles',
-    label: 'Next Service Miles',
-    field: (row) => predictionFor(row)?.next_miles ?? null,
-    format: (value) => (value === null ? '—' : Number(value).toLocaleString()),
     align: 'right',
     sortable: true,
   },
@@ -334,7 +339,7 @@ const columns = [
     label: 'Allow Notifications',
     field: 'allow_notifications',
     format: (value) => (value ? 'On' : 'Off'),
-    align: 'left',
+    align: 'right',
     sortable: true,
   },
   {
@@ -342,7 +347,7 @@ const columns = [
     label: 'Is Deferred',
     field: 'is_deferred',
     format: (value) => (value ? 'Yes' : 'No'),
-    align: 'left',
+    align: 'right',
     sortable: true,
   },
   { name: 'actions', label: '', field: 'service_id', align: 'right' },
