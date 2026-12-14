@@ -31,7 +31,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="row in rows" :key="row.service_id">
+            <tr v-for="row in rows" :key="row.service_id" :class="{ 'bg-grey-5': row.is_deferred }">
               <td class="text-left">
                 <div class="service-name">{{ row.name }}</div>
               </td>
