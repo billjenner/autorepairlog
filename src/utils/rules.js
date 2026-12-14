@@ -100,23 +100,32 @@ export function predictServiceOccurrence(service, { latestMiles, milesPerDay, to
   }
 }
 
-// Estimates a missing last service date by scaling the purchase-to-latest date span by
-// last service miles / (latest miles - purchase miles), starting at the purchase date.
-export function estimateLastServiceDate(service, { auto, latest }) {
+// Interpolate between recorded readings rather than extrapolating beyond known mileage.
+export function estimateLastServiceDate(service, { auto, mileage = [] }) {
   const lastMiles = toNumberOrNull(service.last_miles)
-  const purchaseMiles = toNumberOrNull(auto?.purchase_mileage)
-  const purchaseDay = toUtcDay(auto?.purchase_date)
-  const latestMiles = toNumberOrNull(latest?.miles)
-  const latestDay = toUtcDay(latest?.date)
+  if (lastMiles === null) return null
 
-  if (lastMiles === null || purchaseMiles === null || purchaseDay === null) return null
-  if (latestMiles === null || latestDay === null) return null
+  const points = [
+    { miles: auto?.purchase_mileage, date: auto?.purchase_date },
+    ...mileage,
+  ]
+    .map((row) => ({ miles: toNumberOrNull(row.miles), day: toUtcDay(row.date) }))
+    .filter((point) => point.miles !== null && point.day !== null)
+    .sort((a, b) => a.day - b.day || a.miles - b.miles)
 
-  const milesDriven = latestMiles - purchaseMiles
-  if (milesDriven <= 0 || latestDay <= purchaseDay) return null
+  const exact = points.findLast((point) => point.miles === lastMiles)
+  if (exact) return formatDay(exact.day)
 
-  const estimate = (lastMiles / milesDriven) * (latestDay - purchaseDay) + purchaseDay
-  return formatDay(Math.round(estimate / MS_PER_DAY) * MS_PER_DAY)
+  for (let i = points.length - 1; i > 0; i--) {
+    const earlier = points[i - 1]
+    const later = points[i]
+    if (earlier.miles < lastMiles && lastMiles < later.miles) {
+      const fraction = (lastMiles - earlier.miles) / (later.miles - earlier.miles)
+      const estimate = earlier.day + fraction * (later.day - earlier.day)
+      return formatDay(Math.round(estimate / MS_PER_DAY) * MS_PER_DAY)
+    }
+  }
+  return null
 }
 
 // Predicts the next occurrence of every active service for each of the profile's active autos.
@@ -171,7 +180,7 @@ export async function predictFutureServices(profileId, today = Date.now(), inclu
       .map((service) => {
         const estimatedLastDate = service.last_date
           ? null
-          : estimateLastServiceDate(service, { auto, latest })
+          : estimateLastServiceDate(service, { auto, mileage: rows })
         return {
           service_id: service.service_id,
           name: service.name,

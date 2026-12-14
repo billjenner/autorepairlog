@@ -61,7 +61,7 @@ test('predictions use month intervals and query the current service columns', as
     ],
   })
   try {
-    const { predictFutureServices, predictServiceOccurrence } =
+    const { predictFutureServices, predictServiceOccurrence, estimateLastServiceDate } =
       await server.ssrLoadModule('/src/utils/rules.js')
     const [auto] = await predictFutureServices(1, Date.UTC(2025, 0, 1))
     assert.equal(
@@ -79,6 +79,48 @@ test('predictions use month intervals and query the current service columns', as
       ).next_date,
       null,
     )
+
+    const mileage = [
+      { miles: 7800, date: '2026-12-07' },
+      { miles: 7000, date: '2026-11-05' },
+      { miles: 7200, date: '2026-11-06' },
+    ]
+    assert.equal(
+      estimateLastServiceDate({ last_miles: 7150 }, { auto: {}, mileage }),
+      '2026-11-06',
+    )
+    assert.equal(
+      estimateLastServiceDate({ last_miles: 7200 }, { auto: {}, mileage }),
+      '2026-11-06',
+    )
+    assert.equal(
+      estimateLastServiceDate(
+        { last_miles: 6500 },
+        { auto: { purchase_mileage: 6000, purchase_date: '2026-10-01' }, mileage },
+      ),
+      '2026-10-19',
+    )
+    assert.equal(estimateLastServiceDate({ last_miles: 8000 }, { auto: {}, mileage }), null)
+    assert.equal(estimateLastServiceDate({ last_miles: 6500 }, { auto: {}, mileage }), null)
+
+    data.auto[0] = { auto_id: 1 }
+    data.mileage = mileage.map((row) => ({ ...row, auto_id: 1 }))
+    data.schedule[0].service[0] = {
+      service_id: 2,
+      name: 'Air Conditioner Compressor & coolant',
+      interval_miles: 15000,
+      interval_months: 12,
+      last_miles: 7150,
+      is_active: true,
+    }
+    const [predictedAuto] = await predictFutureServices(1, Date.UTC(2026, 11, 14))
+    assert.equal(predictedAuto.services[0].estimated_last_date, '2026-11-06')
+    assert.equal(predictedAuto.services[0].next_date, '2027-11-06')
+
+    data.schedule[0].service[0].last_date = '2026-10-20'
+    const [recordedAuto] = await predictFutureServices(1, Date.UTC(2026, 11, 14))
+    assert.equal(recordedAuto.services[0].estimated_last_date, null)
+    assert.equal(recordedAuto.services[0].next_date, '2027-10-20')
   } finally {
     delete globalThis.__rulesTestClient
     await server.close()
