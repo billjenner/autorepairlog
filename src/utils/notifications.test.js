@@ -2,8 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'vite'
 
-test('maintenance preference prevents loading and stops an in-flight notification check', async () => {
-  const server = await createServer({
+function createNotificationTestServer() {
+  return createServer({
     configFile: false,
     server: { middlewareMode: true },
     appType: 'custom',
@@ -25,7 +25,10 @@ test('maintenance preference prevents loading and stops an in-flight notificatio
       },
     ],
   })
+}
 
+test('maintenance preference prevents loading and stops an in-flight notification check', async () => {
+  const server = await createNotificationTestServer()
   let queries = 0
   let predictions = 0
   let notifyCount = 0
@@ -76,6 +79,76 @@ test('maintenance preference prevents loading and stops an in-flight notificatio
     assert.equal(predictions, 2)
     release([])
     await defaultPending
+  } finally {
+    delete globalThis.__notificationTest
+    await server.close()
+  }
+})
+
+test('records an in-app notification using the notifications schema', async () => {
+  let inserted
+  let notified = 0
+  globalThis.__notificationTest = {
+    client: {
+      from(table) {
+        assert.equal(table, 'notifications')
+        return {
+          select() {
+            return this
+          },
+          eq() {
+            return this
+          },
+          gte() {
+            return Promise.resolve({ data: [], error: null })
+          },
+          insert(payload) {
+            inserted = payload
+            return Promise.resolve({ error: null })
+          },
+        }
+      },
+    },
+    predict: async () => [
+      {
+        auto_id: 7,
+        label: 'Test auto',
+        services: [
+          {
+            service_id: 9,
+            name: 'Oil change',
+            allow_notifications: true,
+            miles_to_go: -1,
+            next_miles: 10000,
+          },
+        ],
+      },
+    ],
+  }
+  const server = await createNotificationTestServer()
+  try {
+    const { checkServiceNotifications } = await server.ssrLoadModule('/src/utils/notifications.js')
+    await checkServiceNotifications(
+      { notify: () => notified++ },
+      { profile_id: 42, allow_in_app_notifications: true },
+    )
+
+    assert.equal(notified, 1)
+    assert.deepEqual(Object.keys(inserted).sort(), [
+      'auto_id',
+      'date_sent',
+      'delivery_status',
+      'message',
+      'notifications_type',
+      'profile_id',
+      'service_id',
+      'subject',
+    ])
+    assert.equal(inserted.notifications_type, 'in_app')
+    assert.equal(inserted.profile_id, 42)
+    assert.equal(inserted.auto_id, 7)
+    assert.equal(inserted.service_id, 9)
+    assert.equal(inserted.delivery_status, 'sent')
   } finally {
     delete globalThis.__notificationTest
     await server.close()

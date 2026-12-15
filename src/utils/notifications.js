@@ -75,7 +75,7 @@ export async function checkServiceNotifications(
         profile_id: profileId,
         auto_id: auto.auto_id,
         service_id: service.service_id,
-        notification_type: 'in_app',
+        notifications_type: 'in_app',
         subject,
         message,
         date_sent: new Date().toISOString(),
