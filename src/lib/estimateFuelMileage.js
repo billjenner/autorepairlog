@@ -19,9 +19,8 @@ export async function estimateFuelMileage(client, entry, fuelLogId = null) {
 
   let query = client
     .from('fuel_log')
-    .select('mile_per_gallon')
+    .select('mileage, mile_per_gallon')
     .eq('auto_id', entry.auto_id)
-    .gt('mile_per_gallon', 0)
   if (fuelLogId !== null) {
     if (!Number.isSafeInteger(Number(fuelLogId)) || Number(fuelLogId) <= 0) {
       throw new Error('A valid fuel log ID is required to estimate mileage.')
@@ -38,7 +37,9 @@ export async function estimateFuelMileage(client, entry, fuelLogId = null) {
     .limit(1)
     .maybeSingle()
   if (error) throw error
-  if (!data) {
+  // Only the immediately previous record is used; without its mileage there is nothing to base an estimate on.
+  if (data && isMissing(data.mileage)) return { mileage: null, warning: null }
+  if (!data || isMissing(data.mile_per_gallon)) {
     return {
       mileage: null,
       warning: 'Mileage could not be estimated: no previous MPG is available.',

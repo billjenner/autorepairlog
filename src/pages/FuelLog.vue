@@ -856,11 +856,14 @@ async function saveFuelLog() {
     if (estimate.warning) {
       $q.notify({ type: 'warning', message: estimate.warning })
     } else if (estimate.mileage !== null) {
-      entry.mileage = estimate.mileage
-      form.mileage = estimate.mileage
-      notifySuccess($q, `Mileage estimated at ${estimate.mileage.toLocaleString()} miles.`, {
-        color: 'positive',
-      })
+      const useEstimate = await confirmMileageEstimate(estimate.mileage)
+      entry.mileage = useEstimate ? estimate.mileage : null
+      form.mileage = useEstimate ? estimate.mileage : null
+      if (useEstimate) {
+        notifySuccess($q, `Mileage estimated at ${estimate.mileage.toLocaleString()} miles.`, {
+          color: 'positive',
+        })
+      }
     }
     const hasMileage = entry.mileage !== null && entry.mileage !== ''
     const latest = hasMileage ? await mileageStore.fetchLatestMilesChecked(entry.auto_id) : null
@@ -899,6 +902,21 @@ async function saveFuelLog() {
   } finally {
     saving.value = false
   }
+}
+
+function confirmMileageEstimate(mileage) {
+  return new Promise((resolve) => {
+    $q.dialog({
+      title: 'Estimate mileage?',
+      message: `Use the estimated mileage of ${mileage.toLocaleString()} miles?`,
+      ok: { label: 'Yes', color: 'primary' },
+      cancel: { label: 'No', flat: true },
+      persistent: true,
+    })
+      .onOk(() => resolve(true))
+      .onCancel(() => resolve(false))
+      .onDismiss(() => resolve(false))
+  })
 }
 
 async function deleteFuelLog() {

@@ -49,14 +49,13 @@ function mockClient(data, error = null) {
 
 const entry = { auto_id: 7, date: '2026-03-01', prior_mileage: 1000, gallons: 2.5, mileage: null }
 
-test('estimates missing mileage with the latest earlier available MPG', async () => {
-  const client = mockClient({ mile_per_gallon: '30.25' })
+test('estimates missing mileage using the immediately previous record MPG', async () => {
+  const client = mockClient({ mileage: 1000, mile_per_gallon: '30.25' })
   assert.deepEqual(await estimateFuelMileage(client, entry), { mileage: 1076, warning: null })
   assert.deepEqual(client.calls, [
     ['from', 'fuel_log'],
-    ['select', 'mile_per_gallon'],
+    ['select', 'mileage, mile_per_gallon'],
     ['eq', 'auto_id', 7],
-    ['gt', 'mile_per_gallon', 0],
     ['lte', 'date', '2026-03-01'],
     ['order', 'date', { ascending: false }],
     ['order', 'fuel_log_id', { ascending: false }],
@@ -65,8 +64,17 @@ test('estimates missing mileage with the latest earlier available MPG', async ()
   ])
 })
 
+test('does not estimate when the previous record has no mileage', async () => {
+  for (const mileage of [null, undefined, '']) {
+    assert.deepEqual(
+      await estimateFuelMileage(mockClient({ mileage, mile_per_gallon: 25 }), entry),
+      { mileage: null, warning: null },
+    )
+  }
+})
+
 test('excludes the edited record and later records on the same day', async () => {
-  const client = mockClient({ mile_per_gallon: 20 })
+  const client = mockClient({ mileage: 900, mile_per_gallon: 20 })
   assert.equal((await estimateFuelMileage(client, entry, 15)).mileage, 1050)
   assert.ok(
     client.calls.some(
@@ -96,10 +104,12 @@ test('does not query or overwrite supplied mileage or estimate without inputs', 
 })
 
 test('reports when no previous MPG is available', async () => {
-  assert.deepEqual(await estimateFuelMileage(mockClient(null), entry), {
-    mileage: null,
-    warning: 'Mileage could not be estimated: no previous MPG is available.',
-  })
+  for (const data of [null, { mileage: 900, mile_per_gallon: null }]) {
+    assert.deepEqual(await estimateFuelMileage(mockClient(data), entry), {
+      mileage: null,
+      warning: 'Mileage could not be estimated: no previous MPG is available.',
+    })
+  }
 })
 
 test('rejects invalid input, query errors, and invalid estimates', async () => {
@@ -119,21 +129,27 @@ test('rejects invalid input, query errors, and invalid estimates', async () => {
     estimateFuelMileage(mockClient(null, new Error('network error')), entry),
     /network error/,
   )
-  await assert.rejects(estimateFuelMileage(mockClient({ mile_per_gallon: 0 }), entry), /invalid/)
   await assert.rejects(
-    estimateFuelMileage(mockClient({ mile_per_gallon: 100 }), {
+    estimateFuelMileage(mockClient({ mileage: 900, mile_per_gallon: 0 }), entry),
+    /invalid/,
+  )
+  await assert.rejects(
+    estimateFuelMileage(mockClient({ mileage: 900, mile_per_gallon: 100 }), {
       ...entry,
       prior_mileage: 2147483640,
     }),
     /allowed mileage range/,
   )
   await assert.rejects(
-    estimateFuelMileage(mockClient({ mile_per_gallon: 0.01 }), { ...entry, gallons: 0.001 }),
+    estimateFuelMileage(mockClient({ mileage: 900, mile_per_gallon: 0.01 }), {
+      ...entry,
+      gallons: 0.001,
+    }),
     /allowed mileage range/,
   )
 })
 
 test('uses gallons rounded to the precision stored by the fuel log', async () => {
-  const client = mockClient({ mile_per_gallon: 100 })
+  const client = mockClient({ mileage: 900, mile_per_gallon: 100 })
   assert.equal((await estimateFuelMileage(client, { ...entry, gallons: 1.0046 })).mileage, 1101)
 })
