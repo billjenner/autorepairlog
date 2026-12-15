@@ -20,6 +20,8 @@ export const useScheduleStore = defineStore('Schedule', {
     schedules: [],
     templateSchedules: [],
     templateAutos: [],
+    managedSchedules: [],
+    managedScheduleAutos: [],
     error: null,
     loading: false,
   }),
@@ -42,10 +44,9 @@ export const useScheduleStore = defineStore('Schedule', {
         .from('auto')
         .select('auto_id, year, make, model, color')
         .eq('is_active', true)
+        .eq('isTemplate', false)
 
-      if (isAdmin) {
-        query = query.eq('isTemplate', true)
-      } else {
+      if (!isAdmin) {
         try {
           query = query.in('profile_id', await fetchAccessibleProfileIds(supabase, profileId))
         } catch (error) {
@@ -143,6 +144,69 @@ export const useScheduleStore = defineStore('Schedule', {
 
       this.templateSchedules = data || []
       return this.templateSchedules
+    },
+
+    async loadManagedSchedules() {
+      this.error = null
+      this.loading = true
+
+      try {
+        if (!supabase) {
+          this.error = 'Supabase client is not configured.'
+          return null
+        }
+
+        const schedules = []
+        let count
+        do {
+          const { data, error, count: total } = await supabase
+            .from('schedule')
+            .select(SCHEDULE_SELECT, { count: 'exact' })
+            .order('schedule_id', { ascending: true })
+            .range(schedules.length, schedules.length + 999)
+
+          if (error) {
+            this.error = error.message
+            return null
+          }
+          if (total == null || !Array.isArray(data) || (!data.length && schedules.length < total)) {
+            this.error = 'Unable to load the complete schedule list.'
+            return null
+          }
+
+          count = total
+          schedules.push(...data)
+        } while (schedules.length < count)
+
+        this.managedSchedules = schedules
+        return this.managedSchedules
+      } finally {
+        this.loading = false
+      }
+    },
+
+    async loadManagedScheduleAutos() {
+      this.error = null
+
+      if (!supabase) {
+        this.error = 'Supabase client is not configured.'
+        return []
+      }
+
+      const { data, error } = await supabase
+        .from('auto')
+        .select('auto_id, profile_id, isTemplate, is_active, year, make, model, color')
+        .order('is_active', { ascending: false })
+        .order('make', { ascending: true })
+        .order('model', { ascending: true })
+
+      if (error) {
+        this.error = error.message
+        return []
+      }
+
+      this.managedScheduleAutos = data || []
+      return this.managedScheduleAutos
     },
 
     async createSchedule(schedule = {}) {
@@ -316,6 +380,91 @@ export const useScheduleStore = defineStore('Schedule', {
           item.schedule_id === scheduleId ? data : item,
         )
         return data
+      } finally {
+        this.loading = false
+      }
+    },
+
+    async saveManagedSchedule(scheduleId, schedule = {}) {
+      this.error = null
+      this.loading = true
+
+      try {
+        if (!supabase) {
+          this.error = 'Supabase client is not configured.'
+          return null
+        }
+        if (!schedule.auto_id) {
+          this.error = 'An auto is required for the schedule.'
+          return null
+        }
+
+        const payload = {
+          auto_id: schedule.auto_id,
+          notes: schedule.notes?.trim() || null,
+          is_active: Boolean(schedule.is_active),
+        }
+        const query = scheduleId
+          ? supabase.from('schedule').update(payload).eq('schedule_id', scheduleId)
+          : supabase.from('schedule').insert(payload)
+        const { data, error } = await query.select(SCHEDULE_SELECT).single()
+
+        if (error) {
+          this.error = error.message
+          return null
+        }
+
+        if (scheduleId) {
+          this.managedSchedules = this.managedSchedules.map((item) =>
+            item.schedule_id === scheduleId ? data : item,
+          )
+        } else {
+          this.managedSchedules = [data, ...this.managedSchedules]
+        }
+        return data
+      } finally {
+        this.loading = false
+      }
+    },
+
+    async permanentlyDeleteSchedule(scheduleId) {
+      this.error = null
+      this.loading = true
+
+      try {
+        if (!supabase) {
+          this.error = 'Supabase client is not configured.'
+          return false
+        }
+        if (!scheduleId) {
+          this.error = 'A schedule is required to delete.'
+          return false
+        }
+
+        const { data, error } = await supabase
+          .from('schedule')
+          .delete()
+          .eq('schedule_id', scheduleId)
+          .select('schedule_id')
+          .maybeSingle()
+
+        if (error) {
+          this.error = error.message
+          return false
+        }
+        if (!data) {
+          this.error = 'The schedule could not be deleted or no longer exists.'
+          return false
+        }
+
+        this.managedSchedules = this.managedSchedules.filter(
+          (item) => item.schedule_id !== scheduleId,
+        )
+        this.schedules = this.schedules.filter((item) => item.schedule_id !== scheduleId)
+        this.templateSchedules = this.templateSchedules.filter(
+          (item) => item.schedule_id !== scheduleId,
+        )
+        return true
       } finally {
         this.loading = false
       }

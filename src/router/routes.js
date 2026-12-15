@@ -178,6 +178,19 @@ const routes = [
         },
       },
       {
+        path: 'manage-schedules',
+        component: () => import('@/pages/ManageSchedules.vue'),
+        meta: {
+          requiresAuth: true,
+          requiresAdmin: true,
+          seo: {
+            title: 'Manage Schedules',
+            description: 'Manage all schedule records.',
+            canonicalPath: '/manage-schedules',
+          },
+        },
+      },
+      {
         path: 'schedule',
         component: () => import('@/pages/Schedule.vue'),
         meta: {

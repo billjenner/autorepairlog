@@ -17,19 +17,91 @@ create table if not exists public.profile_auto (
     constraint profile_auto_auto_id_fkey
         foreign key (auto_id)
         references public.auto (auto_id)
-        on delete cascade,
+        on delete cascade
+        on update cascade,
 
     constraint profile_auto_unique
         unique (profile_id, auto_id)
 );
 
-create index idx_profile_auto_auto_id
+create index if not exists idx_profile_auto_auto_id
     on public.profile_auto (auto_id);
 
-create index idx_profile_auto_profile_id
+create index if not exists idx_profile_auto_profile_id
     on public.profile_auto (profile_id);
 
+alter table public.profile_auto
+    drop constraint if exists profile_auto_auto_id_fkey,
+    add constraint profile_auto_auto_id_fkey
+        foreign key (auto_id)
+        references public.auto (auto_id)
+        on delete cascade
+        on update cascade;
 
+create or replace function public.sync_profile_auto_owner()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+    if tg_op = 'UPDATE'
+       and (old.profile_id is distinct from new.profile_id
+            or old.auto_id is distinct from new.auto_id) then
+        delete from public.profile_auto
+        where profile_id = old.profile_id
+          and auto_id = old.auto_id
+          and access_level = 'owner';
+    end if;
+
+    insert into public.profile_auto (profile_id, auto_id, access_level)
+    values (new.profile_id, new.auto_id, 'owner')
+    on conflict (profile_id, auto_id) do update
+    set access_level = 'owner';
+
+    return new;
+end;
+$$;
+
+drop trigger if exists auto_sync_profile_auto_owner on public.auto;
+create trigger auto_sync_profile_auto_owner
+after insert or update on public.auto
+for each row
+execute function public.sync_profile_auto_owner();
+
+revoke all on function public.sync_profile_auto_owner() from public;
+revoke all on function public.sync_profile_auto_owner() from anon;
+revoke all on function public.sync_profile_auto_owner() from authenticated;
+
+insert into public.profile_auto (profile_id, auto_id, access_level)
+select profile_id, auto_id, 'owner'
+from public.auto
+on conflict (profile_id, auto_id) do update
+set access_level = 'owner';
+
+create or replace function public.has_auto_access(
+    target_auto_id bigint,
+    target_access_levels text[]
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+    select exists (
+        select 1
+        from public.profile_auto pa
+        join public.profile p on p.profile_id = pa.profile_id
+        where pa.auto_id = target_auto_id
+          and pa.access_level = any(target_access_levels)
+          and p.user_id = auth.uid()
+    );
+$$;
+
+revoke all on function public.has_auto_access(bigint, text[]) from public;
+revoke all on function public.has_auto_access(bigint, text[]) from anon;
+grant execute on function public.has_auto_access(bigint, text[]) to authenticated;
 
 alter table public.profile enable row level security;
 alter table public.auto enable row level security;
@@ -52,10 +124,16 @@ on public.profile_auto
 for insert
 to authenticated
 with check (
-    public.has_auto_access(
-        auto_id,
-        array['owner']
+    exists (
+        select 1
+        from public.auto a
+        join public.profile p on p.profile_id = a.profile_id
+        where a.auto_id = profile_auto.auto_id
+          and p.user_id = auth.uid()
+          and profile_auto.profile_id = a.profile_id
+          and profile_auto.access_level = 'owner'
     )
+    or public.has_auto_access(auto_id, array['owner'])
 );
 
 create policy "Owners can update vehicle associations"

@@ -31,6 +31,12 @@ test('manage autos requires authentication and administrator access', () => {
   assert.equal(route.meta.requiresAdmin, true)
 })
 
+test('manage schedules requires authentication and administrator access', () => {
+  const route = routes[0].children.find((item) => item.path === 'manage-schedules')
+  assert.equal(route.meta.requiresAuth, true)
+  assert.equal(route.meta.requiresAdmin, true)
+})
+
 test('help page is public', () => {
   const helpRoutes = routes[0].children.filter((item) => item.path === 'help')
   assert.equal(helpRoutes.length, 1)

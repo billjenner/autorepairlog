@@ -3,7 +3,9 @@
     <q-header elevated color="primary">
       <q-toolbar>
         <q-btn
-          v-if="$q.screen.lt.md || navVisible['/manage-autos']"
+          v-if="
+            $q.screen.lt.md || navVisible['/manage-autos'] || navVisible['/manage-schedules']
+          "
           flat
           dense
           round
@@ -296,6 +298,18 @@
             <q-item-section>Schedule</q-item-section>
           </q-item>
           <q-item
+            v-if="navVisible['/manage-schedules']"
+            clickable
+            v-ripple
+            :active="route.path === '/manage-schedules'"
+            @click="navigateAndClose('/manage-schedules')"
+          >
+            <q-item-section avatar>
+              <q-icon name="manage_history" color="accent" />
+            </q-item-section>
+            <q-item-section>Manage Schedules</q-item-section>
+          </q-item>
+          <q-item
             v-if="navVisible['/service']"
             clickable
             v-ripple
@@ -513,6 +527,8 @@ for (const [store, actions] of [
       'createSchedule',
       'updateSchedule',
       'deleteSchedule',
+      'saveManagedSchedule',
+      'permanentlyDeleteSchedule',
       'deleteService',
       'updateServiceLastValues',
     ],

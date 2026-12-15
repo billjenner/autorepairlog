@@ -34,6 +34,7 @@ export function deriveNavVisibility(
       '/service-log': false,
       '/dashboard': false,
       '/manage-autos': false,
+      '/manage-schedules': false,
     }
   }
 
@@ -49,6 +50,7 @@ export function deriveNavVisibility(
     '/service-log': service,
     '/dashboard': hasAuto && hasDashboard,
     '/manage-autos': isAdmin,
+    '/manage-schedules': isAdmin,
   }
 }
 
