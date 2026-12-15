@@ -605,7 +605,17 @@ async function loadAuto() {
 
   const profile = await profileStore.loadCurrentProfile(currentUserId.value)
   if (profile?.profile_id) {
-    await autoStore.loadAuto(profile.profile_id)
+    const autos = await autoStore.loadAuto(profile.profile_id)
+    const activeAutos = autos.filter((auto) => auto.is_active)
+    if (profile.default_auto_id == null && activeAutos.length === 1) {
+      const updatedProfile = await profileStore.setDefaultAutoIfMissing(
+        profile.profile_id,
+        activeAutos[0].auto_id,
+      )
+      if (!updatedProfile) {
+        autoStore.error = `Autos loaded, but the default could not be set: ${profileStore.error}`
+      }
+    }
   } else {
     autoStore.auto = []
     if (profileStore.error) {
