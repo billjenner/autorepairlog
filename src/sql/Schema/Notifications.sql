@@ -15,10 +15,10 @@ CREATE TABLE IF NOT EXISTS public.notifications (
     delivery_status text NOT NULL DEFAULT 'pending',
     error_message text,
     
-      constraint notifications_pkey primary key (notification_id),
-  constraint notifications_auto_id_fkey foreign KEY (auto_id) references auto (auto_id),
-  constraint notifications_profile_id_fkey foreign KEY (profile_id) references profile (profile_id),
-  constraint notifications_service_id_fkey foreign KEY (service_id) references service (service_id)
+    constraint notifications_pkey primary key (notification_id),
+    constraint notifications_auto_id_fkey foreign KEY (auto_id) references auto (auto_id),
+    constraint notifications_profile_id_fkey foreign KEY (profile_id) references profile (profile_id),
+    constraint notifications_service_id_fkey foreign KEY (service_id) references service (service_id)
 );
 
 

@@ -1,25 +1,19 @@
-CREATE TABLE public.service_order (
-    service_order_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-
-    auto_id BIGINT NOT NULL
-        REFERENCES public.auto(auto_id)
-        ON DELETE CASCADE,
-
-    shop_name TEXT NOT NULL,
-    mechanic_name TEXT NULL,
-    invoice_number TEXT,
-    service_date DATE,
-    mileage_at_service INTEGER,
-
-    total_cost NUMERIC(10,2) NOT NULL DEFAULT 0,
-
-    invoice_url TEXT,
-    notes TEXT,
-
-    is_complete BOOLEAN NOT NULL DEFAULT TRUE,
-    is_active BOOLEAN NOT NULL DEFAULT TRUE,
-
-    created_date TIMESTAMPTZ NOT NULL DEFAULT NOW()
+create table public.service_order (
+  service_order_id bigint generated always as identity not null,
+  auto_id bigint not null,
+  shop_name text not null,
+  mechanic_name text null,
+  invoice_number text null,
+  service_date date null,
+  mileage_at_service integer null,
+  total_cost numeric(10, 2) not null default 0,
+  invoice_url text null,
+  notes text null,
+  is_complete boolean not null default true,
+  is_active boolean not null default true,
+  created_date timestamp with time zone not null default now(),
+  constraint service_order_pkey primary key (service_order_id),
+  constraint service_order_auto_id_fkey foreign KEY (auto_id) references auto (auto_id) on delete CASCADE
 );
 
 
