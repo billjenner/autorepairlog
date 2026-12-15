@@ -247,8 +247,6 @@
             :rows="activeAutos"
             :columns="columns"
             :loading="autoStore.loading"
-            v-model:selected="selectedAutos"
-            selection="single"
             :pagination="{ rowsPerPage: 25 }"
             :rows-per-page-options="[10, 25, 50, 0]"
             row-key="auto_id"
@@ -259,10 +257,12 @@
             no-data-label="No auto records yet."
           >
             <template #body="props">
-              <q-tr :props="props" class="cursor-pointer" @click="props.selected = !props.selected">
-                <q-td auto-width>
-                  <q-checkbox v-model="props.selected" dense @click.stop />
-                </q-td>
+              <q-tr
+                :props="props"
+                class="cursor-pointer"
+                :class="{ 'bg-secondary text-white': selectedAutoId === props.row.auto_id }"
+                @click="toggleAutoSelection(props.row)"
+              >
                 <q-td v-for="col in props.cols" :key="col.name" :props="props">
                   <template v-if="col.name === 'photo'">
                     <q-btn
@@ -518,6 +518,10 @@ function autoLabel(auto) {
   }
 
   return [auto.year, auto.make, auto.model].filter(Boolean).join(' ') || 'Unnamed auto'
+}
+
+function toggleAutoSelection(auto) {
+  selectedAutos.value = selectedAutoId.value === auto.auto_id ? [] : [auto]
 }
 
 function openDetails(auto) {
