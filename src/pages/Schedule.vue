@@ -110,18 +110,18 @@
                 v-if="!hideTemplateTools && !showForm"
                 color="primary"
                 label="Add Schedule"
-                :disable="!usersStore.currentUser || !hasSelectedTemplate"
+                :disable="!usersStore.currentUser || !canCreateSchedule"
                 @click="toggleForm"
               >
-                <q-tooltip v-if="!hasSelectedTemplate">{{ selectTemplateMessage }}</q-tooltip>
+                <q-tooltip v-if="!canCreateSchedule">{{ createScheduleMessage }}</q-tooltip>
               </q-btn>
             </div>
 
             <div
-              v-if="!hideTemplateTools && !hasSelectedTemplate"
+              v-if="!hideTemplateTools && !canCreateSchedule"
               class="text-caption text-negative"
             >
-              {{ selectTemplateMessage }}
+              {{ createScheduleMessage }}
             </div>
             <q-form v-if="showForm" @submit.prevent="saveSchedule" class="q-mt-md q-gutter-md">
               <q-card flat bordered class="q-pa-md bg-grey-1">
@@ -153,7 +153,7 @@
                   class="q-mr-md"
                   :label="editingScheduleId ? 'Update schedule' : 'Save schedule'"
                   :loading="scheduleStore.loading"
-                  :disable="!editingScheduleId && !hasSelectedTemplate"
+                  :disable="!editingScheduleId && !canCreateSchedule"
                 />
               </div>
             </q-form>
@@ -297,6 +297,13 @@ const isAdminUser = ref(false)
 const scheduleExpandedOverride = ref(null)
 const scheduleDataLoaded = ref(false)
 const form = reactive({ auto_id: null, notes: '' })
+const hasSelectedAuto = computed(() => Boolean(form.auto_id))
+const canCreateSchedule = computed(
+  () => hasSelectedAuto.value && (isAdminUser.value || hasSelectedTemplate.value),
+)
+const createScheduleMessage = computed(() =>
+  hasSelectedAuto.value ? selectTemplateMessage : 'You must select an auto first.',
+)
 // Level 0 users can't use templates for an auto that already has a schedule.
 // An auto without a schedule still shows the template list.
 const hideTemplateTools = computed(() => {
