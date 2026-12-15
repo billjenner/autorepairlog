@@ -263,7 +263,7 @@
                 :class="{ 'bg-secondary text-white': selectedAutoId === props.row.auto_id }"
                 @click="toggleAutoSelection(props.row)"
               >
-                <q-td v-for="col in props.cols" :key="col.name" :props="props">
+                <q-td v-for="col in props.cols" :key="col.name" :props="props" class="no-border">
                   <template v-if="col.name === 'photo'">
                     <q-btn
                       v-if="autoPhotoUrls[props.row.auto_id]"
@@ -314,8 +314,13 @@
                   <template v-else>{{ col.value || '—' }}</template>
                 </q-td>
               </q-tr>
-              <q-tr :props="props">
-                <q-td :colspan="props.cols.length + 1">
+              <q-tr
+                :props="props"
+                class="cursor-pointer"
+                :class="{ 'bg-secondary text-white': selectedAutoId === props.row.auto_id }"
+                @click="selectedAutoId = props.row.auto_id"
+              >
+                <q-td :colspan="props.cols.length">
                   <AutoServiceDueBadges
                     :profile-id="props.row.profile_id"
                     :auto-id="props.row.auto_id"
