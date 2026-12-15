@@ -216,7 +216,15 @@ const pendingDeleteMileage = ref(null)
 const form = reactive(createEmptyForm())
 
 const columns = [
-  { name: 'miles', label: 'Miles', field: 'miles', align: 'right', sortable: true },
+  {
+    name: 'miles',
+    label: 'Miles',
+    field: 'miles',
+    align: 'right',
+    sortable: true,
+    style: 'width: 100px; white-space: nowrap',
+    headerStyle: 'width: 100px',
+  },
   { name: 'date', label: 'Date', field: 'date', align: 'left', sortable: true },
   { name: 'actions', label: '', field: 'mileage_id', align: 'right' },
 ]
