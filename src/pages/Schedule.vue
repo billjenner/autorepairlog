@@ -29,8 +29,12 @@
               </q-item-section>
             </template>
 
-            <q-banner v-if="scheduleStore.error" class="bg-negative text-white q-mb-md" rounded>
-              {{ scheduleStore.error }}
+            <q-banner
+              v-if="scheduleStore.error || accessError"
+              class="bg-negative text-white q-mb-md"
+              rounded
+            >
+              {{ scheduleStore.error || accessError }}
             </q-banner>
 
             <q-banner
@@ -212,6 +216,7 @@
                     dense
                     color="accent"
                     :label="`Last service Dates - completed (${lastServiceCompletion(scheduleStore.schedules, props.row.auto_id)}%)`"
+                    :disable="!canEditSchedule(props.row)"
                     @click="editLastService(props.row)"
                   />
                 </q-td>
@@ -270,6 +275,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useQuasar } from 'quasar'
 import { useRoute } from 'vue-router'
+import { useAutoEditAccess } from '@/composables/useAutoEditAccess'
 import NotesEditor from '@/components/NotesEditor.vue'
 import ScheduleServicesDialog from '@/components/schedule/ScheduleServicesDialog.vue'
 import ScheduleLastServiceDialog from '@/components/schedule/ScheduleLastServiceDialog.vue'
@@ -392,6 +398,12 @@ function templateRowClass(row) {
 }
 
 const currentUserId = computed(() => usersStore.currentUser?.user_id || null)
+const { canEditAuto, accessError } = useAutoEditAccess(
+  computed(() => scheduleStore.schedules.map((schedule) => schedule.auto_id)),
+)
+function canEditSchedule(schedule) {
+  return Boolean(schedule?.auto) && canEditAuto({ ...schedule.auto, auto_id: schedule.auto_id })
+}
 const autoOptions = computed(() =>
   scheduleStore.templateAutos.map((auto) => ({
     label: templateAutoLabel(auto),
@@ -518,7 +530,15 @@ async function load() {
 }
 
 async function editLastService(schedule) {
+  if (!canEditSchedule(schedule)) {
+    $q.notify({ type: 'negative', message: 'You do not have permission to edit this auto.' })
+    return
+  }
   const services = await scheduleStore.loadServices(schedule.schedule_id)
+  if (!canEditSchedule(schedule)) {
+    $q.notify({ type: 'negative', message: 'You do not have permission to edit this auto.' })
+    return
+  }
   if (scheduleStore.error) {
     $q.notify({
       type: 'negative',
@@ -567,6 +587,11 @@ async function saveSchedule() {
 }
 
 async function deleteNewService(serviceId, removeRow) {
+  const schedule = scheduleStore.schedules.find((item) => item.auto_id === newScheduleAutoId.value)
+  if (!canEditSchedule(schedule)) {
+    $q.notify({ type: 'negative', message: 'You do not have permission to edit this auto.' })
+    return
+  }
   if (await scheduleStore.deleteService(serviceId)) {
     removeRow()
     await load()
@@ -574,6 +599,11 @@ async function deleteNewService(serviceId, removeRow) {
 }
 
 async function saveLastServiceValues(updates) {
+  const schedule = scheduleStore.schedules.find((item) => item.auto_id === newScheduleAutoId.value)
+  if (!canEditSchedule(schedule)) {
+    $q.notify({ type: 'negative', message: 'You do not have permission to edit this auto.' })
+    return
+  }
   if (await scheduleStore.updateServiceLastValues(updates)) {
     lastServiceDialogOpen.value = false
     notifySuccess($q, 'Services updated successfully.', { color: 'positive' })

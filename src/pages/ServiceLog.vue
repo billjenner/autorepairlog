@@ -64,8 +64,12 @@
             </div>
           </div>
 
-          <q-banner v-if="serviceLogStore.error" class="bg-negative text-white q-mb-md" rounded>
-            {{ serviceLogStore.error }}
+          <q-banner
+            v-if="serviceLogStore.error || accessError"
+            class="bg-negative text-white q-mb-md"
+            rounded
+          >
+            {{ serviceLogStore.error || accessError }}
           </q-banner>
 
           <q-banner
@@ -183,7 +187,14 @@
             <template #body-cell-actions="props">
               <q-td :props="props" class="text-right">
                 <q-btn flat dense color="accent" label="Details" @click="detailsLog = props.row" />
-                <q-btn flat dense color="primary" label="Edit" @click="editLog(props.row)" />
+                <q-btn
+                  flat
+                  dense
+                  color="primary"
+                  label="Edit"
+                  :disable="!canEditLog(props.row)"
+                  @click="editLog(props.row)"
+                />
               </q-td>
             </template>
           </q-table>
@@ -216,6 +227,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useQuasar } from 'quasar'
+import { useAutoEditAccess } from '@/composables/useAutoEditAccess'
 import NotesEditor from '@/components/NotesEditor.vue'
 import ServiceLogDetailsDialog from '@/components/ServiceLogDetailsDialog.vue'
 import { useServiceLogStore } from '@/stores/serviceLog'
@@ -271,6 +283,15 @@ const columns = [
 ]
 
 const currentUserId = computed(() => usersStore.currentUser?.user_id || null)
+const { canEditAuto, accessError } = useAutoEditAccess(
+  computed(() => serviceLogStore.orderOptions.map((order) => order.auto_id)),
+)
+function canEditLog(log) {
+  const order = serviceLogStore.orderOptions.find(
+    (item) => item.service_order_id === log?.service_order_id,
+  )
+  return Boolean(order?.auto) && canEditAuto({ ...order.auto, auto_id: order.auto_id })
+}
 const hasRequiredFields = computed(
   () =>
     Boolean(selectedOrderId.value) &&
@@ -386,6 +407,10 @@ function toggleForm() {
 }
 
 function editLog(log) {
+  if (!canEditLog(log)) {
+    $q.notify({ type: 'negative', message: 'You do not have permission to edit this auto.' })
+    return
+  }
   Object.assign(form, {
     service_order_id: log.service_order_id,
     name: log.name || '',
@@ -438,6 +463,16 @@ async function load() {
 }
 
 async function saveServiceLog() {
+  if (
+    editingLogId.value &&
+    (!canEditLog(
+      serviceLogStore.serviceLogs.find((item) => item.service_log_id === editingLogId.value),
+    ) ||
+      !canEditLog({ service_order_id: form.service_order_id }))
+  ) {
+    $q.notify({ type: 'negative', message: 'You do not have permission to edit this auto.' })
+    return
+  }
   if (!(await orderSelectRef.value?.validate()) || !hasRequiredFields.value) {
     return
   }

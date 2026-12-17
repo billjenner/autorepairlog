@@ -47,8 +47,8 @@
             </div>
           </div>
 
-          <q-banner v-if="storeError" class="bg-negative text-white q-mb-md" rounded>
-            {{ storeError }}
+          <q-banner v-if="storeError || accessError" class="bg-negative text-white q-mb-md" rounded>
+            {{ storeError || accessError }}
           </q-banner>
 
           <q-banner
@@ -514,7 +514,7 @@
                   dense
                   color="primary"
                   label="Edit"
-                  :disable="saving"
+                  :disable="saving || !canEditOrder(props.row)"
                   @click="editOrder(props.row)"
                 />
               </q-td>
@@ -598,6 +598,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useQuasar } from 'quasar'
 import { useRoute } from 'vue-router'
+import { useAutoEditAccess } from '@/composables/useAutoEditAccess'
 import NotesEditor from '@/components/NotesEditor.vue'
 import ServiceOrderDetailsDialog from '@/components/ServiceOrderDetailsDialog.vue'
 import ServiceOrderLogsDialog from '@/components/ServiceOrderLogsDialog.vue'
@@ -729,6 +730,12 @@ const columns = [
 ]
 
 const currentUserId = computed(() => usersStore.currentUser?.user_id || null)
+const { canEditAuto, accessError } = useAutoEditAccess(
+  computed(() => serviceOrderStore.autoOptions.map((auto) => auto.auto_id)),
+)
+function canEditOrder(order) {
+  return canEditAuto(serviceOrderStore.autoOptions.find((auto) => auto.auto_id === order?.auto_id))
+}
 const currentProfileId = computed(() =>
   profileStore.currentProfile?.user_id === currentUserId.value
     ? profileStore.currentProfile?.profile_id
@@ -1043,6 +1050,10 @@ function serviceNameParts(name, entry) {
 }
 
 function editOrder(order) {
+  if (!canEditOrder(order)) {
+    $q.notify({ type: 'negative', message: 'You do not have permission to edit this auto.' })
+    return
+  }
   Object.assign(form, {
     auto_id: order.auto_id,
     shop_name: order.shop_name || '',
@@ -1180,6 +1191,16 @@ async function saveServiceOrder() {
 }
 
 async function saveServiceOrderChanges() {
+  if (
+    editingOrderId.value &&
+    (!canEditOrder(
+      serviceOrderStore.serviceOrders.find((item) => item.service_order_id === editingOrderId.value),
+    ) ||
+      !canEditOrder({ auto_id: form.auto_id }))
+  ) {
+    $q.notify({ type: 'negative', message: 'You do not have permission to edit this auto.' })
+    return
+  }
   if (!hasAtLeastOneService.value) {
     $q.notify({ type: 'negative', message: 'Select at least one service before saving.' })
     return

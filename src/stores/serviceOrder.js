@@ -55,7 +55,7 @@ export const useServiceOrderStore = defineStore('ServiceOrder', {
 
       let query = supabase
         .from('auto')
-        .select('auto_id, year, make, model, color')
+        .select('auto_id, year, make, model, color, isTemplate')
         .eq('is_active', true)
 
       if (!isAdmin) {

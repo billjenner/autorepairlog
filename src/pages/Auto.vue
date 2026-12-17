@@ -376,7 +376,7 @@ import AutoDetailsDialog from '@/components/AutoDetailsDialog.vue'
 import AutoServiceDueBadges from '@/components/AutoServiceDueBadges.vue'
 import MileageContent from '@/components/MileageContent.vue'
 import { supabase } from '@/lib/supabase'
-import { fetchAutoAccessLevels } from '@/lib/accessibleAutos'
+import { fetchAutoAccessLevels, hasAutoEditAccess } from '@/lib/accessibleAutos'
 import { useAutoStore } from '@/stores/auto'
 import { useMileageStore } from '@/stores/mileage'
 import { useProfileStore } from '@/stores/profile'
@@ -541,7 +541,7 @@ function canEditAuto(auto) {
   if (!auto || !profileId.value || accessProfileId.value !== profileId.value) return false
   const isAdmin = Number(profileStore.currentProfile?.admin_level) > 0
   const accessLevel = autoAccessLevels.value.get(String(auto.auto_id))
-  return ['owner', 'editor'].includes(accessLevel) && (isAdmin || !auto.isTemplate)
+  return hasAutoEditAccess(auto, accessLevel, isAdmin)
 }
 
 function onPhotoRejected() {

@@ -46,8 +46,12 @@
             </div>
           </div>
 
-          <q-banner v-if="serviceStore.error" class="bg-negative text-white q-mb-md" rounded>
-            {{ serviceStore.error }}
+          <q-banner
+            v-if="serviceStore.error || accessError"
+            class="bg-negative text-white q-mb-md"
+            rounded
+          >
+            {{ serviceStore.error || accessError }}
           </q-banner>
 
           <q-banner
@@ -204,7 +208,14 @@
                   :disable="!props.row.notes?.trim()"
                   @click="detailsService = props.row"
                 />
-                <q-btn flat dense color="primary" label="Edit" @click="editService(props.row)" />
+                <q-btn
+                  flat
+                  dense
+                  color="primary"
+                  label="Edit"
+                  :disable="!canEditService(props.row)"
+                  @click="editService(props.row)"
+                />
               </q-td>
             </template>
           </q-table>
@@ -238,6 +249,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useQuasar } from 'quasar'
 import { useRoute } from 'vue-router'
+import { useAutoEditAccess } from '@/composables/useAutoEditAccess'
 import NotesEditor from '@/components/NotesEditor.vue'
 import ServiceDetailsDialog from '@/components/ServiceDetailsDialog.vue'
 import { useServiceStore } from '@/stores/service'
@@ -385,6 +397,15 @@ async function loadPredictions(profileId) {
 }
 
 const currentUserId = computed(() => usersStore.currentUser?.user_id || null)
+const { canEditAuto, accessError } = useAutoEditAccess(
+  computed(() => serviceStore.scheduleOptions.map((schedule) => schedule.auto_id)),
+)
+function canEditService(service) {
+  const schedule = serviceStore.scheduleOptions.find(
+    (item) => item.schedule_id === service?.schedule_id,
+  )
+  return Boolean(schedule?.auto) && canEditAuto({ ...schedule.auto, auto_id: schedule.auto_id })
+}
 const hasRequiredFields = computed(
   () => Boolean(selectedScheduleId.value) && Boolean(form.name?.trim()),
 )
@@ -470,6 +491,10 @@ function toggleForm() {
 }
 
 function editService(service) {
+  if (!canEditService(service)) {
+    $q.notify({ type: 'negative', message: 'You do not have permission to edit this auto.' })
+    return
+  }
   Object.assign(form, {
     schedule_id: service.schedule_id,
     name: service.name || '',
@@ -534,6 +559,16 @@ function applyRouteSchedule() {
 }
 
 async function saveService() {
+  if (
+    editingServiceId.value &&
+    (!canEditService(
+      serviceStore.services.find((item) => item.service_id === editingServiceId.value),
+    ) ||
+      !canEditService({ schedule_id: form.schedule_id }))
+  ) {
+    $q.notify({ type: 'negative', message: 'You do not have permission to edit this auto.' })
+    return
+  }
   if (!(await scheduleSelectRef.value?.validate()) || !hasRequiredFields.value) {
     return
   }
