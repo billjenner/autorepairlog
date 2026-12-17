@@ -97,6 +97,8 @@ By combining historical records with mileage-based and calendar-based estimates,
   hides Fuel navigation.
 - Owners can use Manage auto access in Profile to grant verified users owner, editor, or viewer
   access per auto. Multiple owners are supported; deleting any owner's profile deletes that auto.
+  Editors and viewers can see shared autos and their own access level there, but only owners can
+  manage access.
   Apply [the pending-access migration](supabase/migrations/20261217040000_pending_auto_access.sql)
   with this app version to grant access to an email before its account and profile exist. Access
   becomes active after email verification and profile creation; no invitation email is sent.

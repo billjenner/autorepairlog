@@ -23,9 +23,16 @@
           :disable="loading || saving"
         />
         <div v-if="loading" class="q-mt-md">Loading...</div>
-        <div v-else-if="!autos.length" class="q-mt-md">You do not own any autos.</div>
+        <div v-else-if="!autos.length" class="q-mt-md">You do not have access to any autos.</div>
         <template v-if="autoId">
-          <q-form class="row q-col-gutter-sm q-mt-sm" @submit.prevent="save(email, level)">
+          <div v-if="selectedAuto && !canManageAccess" class="q-mt-md">
+            Your access: {{ selectedAuto.accessLevel }}. Only owners can manage access.
+          </div>
+          <q-form
+            v-if="canManageAccess"
+            class="row q-col-gutter-sm q-mt-sm"
+            @submit.prevent="save(email, level)"
+          >
             <q-input
               v-model.trim="email"
               class="col"
@@ -51,7 +58,7 @@
               <q-btn type="submit" color="primary" label="Add" :loading="saving" />
             </div>
           </q-form>
-          <q-list separator>
+          <q-list v-if="canManageAccess" separator>
             <q-item v-for="item in items" :key="item.profile_id ?? item.email">
               <q-item-section>
                 <q-item-label>{{ item.email }}</q-item-label>
@@ -100,7 +107,7 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { supabase } from '@/lib/supabase'
 import { fetchAccessibleAutoIds } from '@/lib/accessibleAutos'
 
@@ -120,6 +127,10 @@ const pendingDelete = ref(null)
 const loading = ref(false)
 const saving = ref(false)
 const error = ref('')
+const selectedAuto = computed(
+  () => autos.value.find((auto) => String(auto.value) === String(autoId.value)) || null,
+)
+const canManageAccess = computed(() => selectedAuto.value?.accessLevel === 'owner')
 let requestId = 0
 
 async function loadAutos() {
@@ -127,26 +138,48 @@ async function loadAutos() {
   loading.value = true
   error.value = ''
   try {
-    const ids = await fetchAccessibleAutoIds(supabase, props.profileId, { ownersOnly: true })
+    const ids = await fetchAccessibleAutoIds(supabase, props.profileId)
     if (!ids.length) {
       if (request === requestId) autos.value = []
       return
     }
-    const { data, error: queryError } = await supabase
-      .from('auto')
-      .select('auto_id, year, make, model')
-      .in('auto_id', ids)
-      .order('auto_id')
-    if (queryError) throw queryError
-    if (request === requestId) {
-      autos.value = data.map((auto) => ({
+    const [autoResult, accessResult] = await Promise.all([
+      supabase.from('auto').select('auto_id, year, make, model').in('auto_id', ids).order('auto_id'),
+      supabase
+        .from('profile_auto')
+        .select('auto_id, access_level')
+        .eq('profile_id', props.profileId)
+        .in('auto_id', ids),
+    ])
+    if (autoResult.error) throw autoResult.error
+    if (accessResult.error) throw accessResult.error
+    if (!Array.isArray(autoResult.data) || !Array.isArray(accessResult.data)) {
+      throw new Error('Unable to load auto access.')
+    }
+    const accessByAuto = new Map(
+      accessResult.data.map((access) => [String(access.auto_id), access.access_level]),
+    )
+    const options = autoResult.data.map((auto) => {
+      const accessLevel = accessByAuto.get(String(auto.auto_id))
+      if (!['owner', 'editor', 'viewer'].includes(accessLevel)) {
+        throw new Error('Auto access changed. Please try again.')
+      }
+      const label =
+        [auto.year, auto.make, auto.model].filter(Boolean).join(' ') || `Auto ${auto.auto_id}`
+      return {
         value: auto.auto_id,
-        label:
-          [auto.year, auto.make, auto.model].filter(Boolean).join(' ') || `Auto ${auto.auto_id}`,
-      }))
+        label: accessLevel === 'owner' ? label : `${label} (shared - ${accessLevel})`,
+        accessLevel,
+      }
+    })
+    if (request === requestId) {
+      autos.value = options
     }
   } catch (err) {
-    if (request === requestId) error.value = `Unable to load autos: ${err.message}`
+    if (request === requestId) {
+      autos.value = []
+      error.value = `Unable to load autos: ${err.message}`
+    }
   } finally {
     if (request === requestId) loading.value = false
   }
@@ -173,7 +206,7 @@ async function loadAccess(id) {
 }
 
 async function save(targetEmail, targetLevel) {
-  if (!autoId.value || saving.value) return
+  if (!autoId.value || saving.value || !canManageAccess.value) return
   saving.value = true
   error.value = ''
   try {
@@ -218,8 +251,15 @@ watch(
     if (open) loadAutos()
   },
 )
-watch(autoId, (id) => {
-  items.value = []
-  if (id) loadAccess(id)
-})
+watch(
+  autoId,
+  (id) => {
+    requestId++
+    items.value = []
+    error.value = ''
+    loading.value = false
+    if (id && canManageAccess.value) loadAccess(id)
+  },
+  { flush: 'sync' },
+)
 </script>
