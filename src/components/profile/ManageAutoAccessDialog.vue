@@ -109,7 +109,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { supabase } from '@/lib/supabase'
-import { fetchAccessibleAutoIds } from '@/lib/accessibleAutos'
+import { fetchAccessibleAutoIds, fetchAutoAccessLevels } from '@/lib/accessibleAutos'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -143,22 +143,14 @@ async function loadAutos() {
       if (request === requestId) autos.value = []
       return
     }
-    const [autoResult, accessResult] = await Promise.all([
+    const [autoResult, accessByAuto] = await Promise.all([
       supabase.from('auto').select('auto_id, year, make, model').in('auto_id', ids).order('auto_id'),
-      supabase
-        .from('profile_auto')
-        .select('auto_id, access_level')
-        .eq('profile_id', props.profileId)
-        .in('auto_id', ids),
+      fetchAutoAccessLevels(supabase, props.profileId, ids),
     ])
     if (autoResult.error) throw autoResult.error
-    if (accessResult.error) throw accessResult.error
-    if (!Array.isArray(autoResult.data) || !Array.isArray(accessResult.data)) {
+    if (!Array.isArray(autoResult.data)) {
       throw new Error('Unable to load auto access.')
     }
-    const accessByAuto = new Map(
-      accessResult.data.map((access) => [String(access.auto_id), access.access_level]),
-    )
     const options = autoResult.data.map((auto) => {
       const accessLevel = accessByAuto.get(String(auto.auto_id))
       if (!['owner', 'editor', 'viewer'].includes(accessLevel)) {

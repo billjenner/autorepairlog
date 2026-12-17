@@ -309,6 +309,7 @@
                       dense
                       color="primary"
                       label="Edit"
+                      :disable="!canEditAuto(props.row)"
                       @click.stop="editAuto(props.row)"
                     />
                   </template>
@@ -374,6 +375,8 @@ import { useQuasar } from 'quasar'
 import AutoDetailsDialog from '@/components/AutoDetailsDialog.vue'
 import AutoServiceDueBadges from '@/components/AutoServiceDueBadges.vue'
 import MileageContent from '@/components/MileageContent.vue'
+import { supabase } from '@/lib/supabase'
+import { fetchAutoAccessLevels } from '@/lib/accessibleAutos'
 import { useAutoStore } from '@/stores/auto'
 import { useMileageStore } from '@/stores/mileage'
 import { useProfileStore } from '@/stores/profile'
@@ -405,6 +408,9 @@ const photoPreviewUrl = ref(null)
 const attachedPhotoPath = ref(null)
 const autoPhotoUrls = ref({})
 const savingDefaultAuto = ref(false)
+const autoAccessLevels = ref(new Map())
+const accessProfileId = ref(null)
+let autoLoadRequestId = 0
 let photoUrlRequestId = 0
 let loadedLatest = null
 const form = reactive(createEmptyForm())
@@ -531,6 +537,13 @@ function openDetails(auto) {
   detailsOpen.value = true
 }
 
+function canEditAuto(auto) {
+  if (!auto || !profileId.value || accessProfileId.value !== profileId.value) return false
+  const isAdmin = Number(profileStore.currentProfile?.admin_level) > 0
+  const accessLevel = autoAccessLevels.value.get(String(auto.auto_id))
+  return ['owner', 'editor'].includes(accessLevel) && (isAdmin || !auto.isTemplate)
+}
+
 function onPhotoRejected() {
   $q.notify({
     color: 'negative',
@@ -539,6 +552,10 @@ function onPhotoRejected() {
 }
 
 async function editAuto(auto) {
+  if (!canEditAuto(auto)) {
+    autoStore.error = 'You do not have permission to edit this auto.'
+    return
+  }
   selectedAutos.value = [auto]
   Object.assign(form, {
     year: auto.year,
@@ -599,14 +616,40 @@ function requestDeleteEditedAuto() {
 }
 
 async function loadAuto() {
-  if (!currentUserId.value) {
+  const requestId = ++autoLoadRequestId
+  const userId = currentUserId.value
+  autoAccessLevels.value = new Map()
+  accessProfileId.value = null
+  if (!userId) {
     autoStore.auto = []
     return
   }
 
-  const profile = await profileStore.loadCurrentProfile(currentUserId.value)
+  const profile = await profileStore.loadCurrentProfile(userId)
+  if (requestId !== autoLoadRequestId || currentUserId.value !== userId) return
   if (profile?.profile_id) {
     const autos = await autoStore.loadAuto(profile.profile_id)
+    if (requestId !== autoLoadRequestId || currentUserId.value !== userId) return
+    try {
+      const levels = await fetchAutoAccessLevels(
+        supabase,
+        profile.profile_id,
+        autos.map((auto) => auto.auto_id),
+      )
+      if (requestId !== autoLoadRequestId || currentUserId.value !== userId) return
+      if (
+        autos.some(
+          (auto) => !['owner', 'editor', 'viewer'].includes(levels.get(String(auto.auto_id))),
+        )
+      ) {
+        throw new Error('Auto access changed. Please reload the page.')
+      }
+      autoAccessLevels.value = levels
+      accessProfileId.value = profile.profile_id
+    } catch (error) {
+      if (requestId !== autoLoadRequestId || currentUserId.value !== userId) return
+      autoStore.error = `Unable to load auto permissions: ${error.message}`
+    }
     const activeAutos = autos.filter((auto) => auto.is_active)
     if (profile.default_auto_id == null && activeAutos.length === 1) {
       const updatedProfile = await profileStore.setDefaultAutoIfMissing(
@@ -614,7 +657,8 @@ async function loadAuto() {
         activeAutos[0].auto_id,
       )
       if (!updatedProfile) {
-        autoStore.error = `Autos loaded, but the default could not be set: ${profileStore.error}`
+        const defaultError = `Autos loaded, but the default could not be set: ${profileStore.error}`
+        autoStore.error = autoStore.error ? `${autoStore.error} ${defaultError}` : defaultError
       }
     }
   } else {
@@ -643,6 +687,14 @@ async function setDefaultAuto(autoId) {
 
 async function saveAuto() {
   const isEditing = Boolean(editingAutoId.value)
+  const editingAuto = isEditing
+    ? autoStore.auto.find((auto) => auto.auto_id === editingAutoId.value)
+    : null
+  if (isEditing && !canEditAuto(editingAuto)) {
+    autoStore.error = 'You do not have permission to edit this auto.'
+    return
+  }
+  const creatingProfileId = profileId.value
   const isAdmin = Number(profileStore.currentProfile?.admin_level) > 0
   const payload = { ...form, isTemplate: isAdmin ? form.isTemplate : false }
   let savedAuto = isEditing
@@ -655,6 +707,16 @@ async function saveAuto() {
 
   if (!isEditing) {
     editingAutoId.value = savedAuto.auto_id
+    if (
+      creatingProfileId &&
+      creatingProfileId === accessProfileId.value &&
+      creatingProfileId === profileId.value
+    ) {
+      autoAccessLevels.value = new Map(autoAccessLevels.value).set(
+        String(savedAuto.auto_id),
+        'owner',
+      )
+    }
   }
 
   const profile = await profileStore.setDefaultAutoIfMissing(profileId.value, savedAuto.auto_id)

@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { compileScript, parse } from '@vue/compiler-sfc'
 import { effectScope, reactive } from 'vue'
 import { createServer } from 'vite'
@@ -51,6 +52,9 @@ test('shared autos are visible without granting access management', async () => 
     },
     rpc(name, args) {
       calls.push(['rpc', name, args])
+      if (name === 'accessible_auto_ids') {
+        return Promise.resolve({ data: roles.map(({ auto_id }) => ({ auto_id })), error: null })
+      }
       if (name === 'list_auto_access') {
         return new Promise((resolve) => {
           resolveOwnerList = resolve
@@ -63,28 +67,28 @@ test('shared autos are visible without granting access management', async () => 
       throw new Error(`Unexpected RPC: ${name}`)
     },
   }
-  globalThis.__autoAccessDialogTest = {
-    client,
-    fetchAccessibleAutoIds: async (...args) => {
-      calls.push(['fetchAccessibleAutoIds', ...args])
-      return [1, 2, 3]
-    },
-  }
+  globalThis.__autoAccessDialogTest = { client }
   const mocks = {
     '@/lib/supabase': 'export const supabase = globalThis.__autoAccessDialogTest.client',
-    '@/lib/accessibleAutos':
-      'export const fetchAccessibleAutoIds = globalThis.__autoAccessDialogTest.fetchAccessibleAutoIds',
   }
   const server = await createServer({
     configFile: false,
+    envDir: false,
+    define: {
+      'import.meta.env.VITE_SUPABASE_URL': '""',
+      'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': '""',
+      'import.meta.env.VITE_SUPABASE_ANON_KEY': '""',
+    },
     server: { middlewareMode: true, hmr: false, ws: false },
     appType: 'custom',
+    resolve: { alias: { '@': resolve('src') } },
     plugins: [
       {
         name: 'auto-access-dialog-test',
         enforce: 'pre',
         resolveId(id) {
           if (Object.hasOwn(mocks, id)) return `\0mock:${id}`
+          if (id.replaceAll('\\', '/').endsWith('/lib/supabase')) return '\0mock:@/lib/supabase'
         },
         load(id) {
           if (id.startsWith('\0mock:')) return mocks[id.slice(6)]
@@ -106,24 +110,28 @@ test('shared autos are visible without granting access management', async () => 
     const dialog = scope.run(() => Dialog.setup(props, { expose() {}, emit() {} }))
 
     await dialog.loadAutos()
+    assert.equal(dialog.error.value, '')
     assert.deepEqual(dialog.autos.value, [
       { value: 1, label: '1968 Ford Mustang', accessLevel: 'owner' },
       { value: 2, label: '1990 Chevy Nova (shared - viewer)', accessLevel: 'viewer' },
       { value: 3, label: 'Auto 3 (shared - editor)', accessLevel: 'editor' },
     ])
     assert.ok(calls.some((call) => call[0] === 'eq' && call[1] === 'profile_auto' && call[2] === 'profile_id' && call[3] === 10))
-    assert.deepEqual(calls.find((call) => call[0] === 'fetchAccessibleAutoIds').slice(2), [10])
+    assert.deepEqual(calls.find((call) => call[1] === 'accessible_auto_ids')[2], {
+      target_profile_id: 10,
+      owners_only: false,
+    })
 
     dialog.autoId.value = 2
     assert.equal(dialog.selectedAuto.value.accessLevel, 'viewer')
     assert.equal(dialog.canManageAccess.value, false)
     await dialog.save('someone@example.invalid', 'owner')
-    assert.equal(calls.some((call) => call[0] === 'rpc'), false)
+    assert.equal(calls.some((call) => call[1] === 'list_auto_access' || call[1] === 'set_auto_access'), false)
 
     dialog.autoId.value = 3
     assert.equal(dialog.selectedAuto.value.accessLevel, 'editor')
     assert.equal(dialog.canManageAccess.value, false)
-    assert.equal(calls.some((call) => call[0] === 'rpc'), false)
+    assert.equal(calls.some((call) => call[1] === 'list_auto_access' || call[1] === 'set_auto_access'), false)
 
     dialog.autoId.value = 1
     assert.equal(dialog.canManageAccess.value, true)
