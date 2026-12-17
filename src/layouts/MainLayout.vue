@@ -800,6 +800,15 @@ watch(
           profileStore.error,
           router,
           profile?.use_maintenance_tracking !== false,
+          () => {
+            const currentProfile = profileStore.currentProfile
+            return (
+              isCurrent() &&
+              currentProfile?.user_id === userId &&
+              currentProfile?.profile_id === profile?.profile_id &&
+              Boolean(currentProfile?.allow_in_app_notifications)
+            )
+          },
         )
       }
       if (!isCurrent()) return

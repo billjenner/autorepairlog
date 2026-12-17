@@ -267,6 +267,7 @@ export async function checkLoginBusinessRules(
   profileError,
   router,
   useMaintenanceTracking = true,
+  canShowInAppNotifications = () => false,
 ) {
   if (profileError) {
     notifyCheckError($q, 'profile', new Error(profileError))
@@ -448,6 +449,7 @@ export async function checkLoginBusinessRules(
     }
 
     for (const serviceName of servicesMissingLastOccurrence) {
+      if (!canShowInAppNotifications()) break
       notifyAction(
         $q,
         router,

@@ -276,3 +276,124 @@ test('login checks include shared autos and report inaccessible profiles', async
     await server.close()
   }
 })
+
+test('last-occurrence reminders respect the current in-app notification preference', async () => {
+  const notices = []
+  const updates = []
+  let allowed = false
+  let onLogRead = () => {}
+  globalThis.__rulesTestClient = {
+    rpc: async () => ({ data: [{ auto_id: 1 }], error: null }),
+    from(table) {
+      return {
+        select() {
+          return this
+        },
+        in() {
+          return this
+        },
+        eq() {
+          return this
+        },
+        update(values) {
+          updates.push(values)
+          return this
+        },
+        then(resolve) {
+          const data = {
+            auto: [{ auto_id: 1, year: 1990, make: 'Chevy', model: 'Nova' }],
+            mileage: [],
+            schedule: [
+              {
+                auto_id: 1,
+                service: [
+                  {
+                    service_id: 2,
+                    name: 'Oil',
+                    is_active: true,
+                    last_miles: null,
+                    last_date: null,
+                  },
+                  {
+                    service_id: 3,
+                    name: 'Tires',
+                    is_active: true,
+                    last_miles: null,
+                    last_date: null,
+                  },
+                ],
+              },
+            ],
+            service_log: [
+              {
+                service_id: 3,
+                service_date: '2026-01-02',
+                service_miles: 1000,
+                service_order: { auto_id: 1 },
+              },
+            ],
+          }
+          if (table === 'service_log') onLogRead()
+          resolve({ data: data[table], error: null })
+        },
+      }
+    },
+  }
+  const server = await createServer({
+    configFile: false,
+    envDir: false,
+    server: { middlewareMode: true, hmr: false, ws: false },
+    appType: 'custom',
+    plugins: [
+      {
+        name: 'login-reminder-test-supabase',
+        resolveId(id) {
+          if (id === '@/lib/supabase') return '\0login-reminder-test-supabase'
+        },
+        load(id) {
+          if (id === '\0login-reminder-test-supabase') {
+            return 'export const supabase = globalThis.__rulesTestClient'
+          }
+        },
+      },
+    ],
+  })
+
+  try {
+    const { checkLoginBusinessRules } = await server.ssrLoadModule('/src/utils/rules.js')
+    const q = { notify: (notice) => notices.push(notice) }
+    const targets = []
+    const router = { push: (target) => targets.push(target) }
+    const run = () => checkLoginBusinessRules(q, 10, null, router, true, () => allowed)
+    const reminders = () =>
+      notices.filter((notice) => notice.message.startsWith('Update the last occurrence'))
+
+    await run()
+    assert.equal(reminders().length, 0)
+    assert.ok(notices.some((notice) => notice.message.startsWith('Enter current mileage')))
+    assert.deepEqual(updates, [{ last_miles: 1000, last_date: '2026-01-02' }])
+
+    notices.length = 0
+    await checkLoginBusinessRules(q, 10, null, router, true)
+    assert.equal(reminders().length, 0)
+
+    notices.length = 0
+    allowed = true
+    await run()
+    assert.equal(reminders().length, 1)
+    assert.equal(reminders()[0].message, 'Update the last occurrence for Oil on 1990 Chevy Nova.')
+    reminders()[0].actions[0].handler()
+    assert.deepEqual(targets, [{ path: '/schedule', query: { autoId: '1' } }])
+
+    notices.length = 0
+    onLogRead = () => {
+      allowed = false
+    }
+    await run()
+    assert.equal(reminders().length, 0)
+    assert.equal(updates.length, 4)
+  } finally {
+    delete globalThis.__rulesTestClient
+    await server.close()
+  }
+})
