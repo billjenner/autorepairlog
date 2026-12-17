@@ -274,10 +274,19 @@ export const useFuelLogStore = defineStore('FuelLog', {
           return false
         }
 
-        const { error } = await supabase.from('fuel_log').delete().eq('fuel_log_id', fuelLogId)
+        const { data, error } = await supabase
+          .from('fuel_log')
+          .delete()
+          .eq('fuel_log_id', fuelLogId)
+          .select('fuel_log_id')
+          .maybeSingle()
 
         if (error) {
           this.error = error.message
+          return false
+        }
+        if (!data) {
+          this.error = 'The fuel log could not be deleted or is no longer accessible.'
           return false
         }
 

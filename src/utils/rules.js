@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase'
-import { fetchAccessibleProfileIds } from '../lib/accessibleProfiles'
+import { fetchAccessibleAutoIds } from '../lib/accessibleAutos'
 
 function autoLabel(auto) {
   return [auto.year, auto.make, auto.model].filter(Boolean).join(' ') || 'this auto'
@@ -101,10 +101,7 @@ export function predictServiceOccurrence(service, { latestMiles, milesPerDay, to
 }
 
 function mileagePoints(auto, mileage) {
-  return [
-    { miles: auto?.purchase_mileage, date: auto?.purchase_date },
-    ...mileage,
-  ]
+  return [{ miles: auto?.purchase_mileage, date: auto?.purchase_date }, ...mileage]
     .map((row) => ({ miles: toNumberOrNull(row.miles), day: toUtcDay(row.date) }))
     .filter((point) => point.miles !== null && point.day !== null)
     .sort((a, b) => a.day - b.day || a.miles - b.miles)
@@ -156,33 +153,32 @@ export async function predictFutureServices(profileId, today = Date.now(), inclu
   if (!supabase) throw new Error('Supabase client is not configured.')
   if (!profileId) return []
 
-  const profileIds = includeShared
-    ? await fetchAccessibleProfileIds(supabase, profileId)
-    : [profileId]
+  const autoIds = await fetchAccessibleAutoIds(supabase, profileId, { ownersOnly: !includeShared })
+  if (!autoIds.length) return []
   const todayDay = toUtcDay(new Date(today).toISOString())
 
   const { data: autos, error: autoError } = await supabase
     .from('auto')
     .select('auto_id, year, make, model, purchase_date, purchase_mileage')
-    .in('profile_id', profileIds)
+    .in('auto_id', autoIds)
     .eq('is_active', true)
     .eq('isTemplate', false)
   if (autoError) throw autoError
   if (!autos?.length) return []
 
-  const autoIds = autos.map((auto) => auto.auto_id)
+  const activeAutoIds = autos.map((auto) => auto.auto_id)
   const [mileageResult, scheduleResult] = await Promise.all([
     supabase
       .from('mileage')
       .select('auto_id, miles, date')
-      .in('auto_id', autoIds)
+      .in('auto_id', activeAutoIds)
       .eq('is_active', true),
     supabase
       .from('schedule')
       .select(
         'schedule_id, auto_id, service(service_id, name, service_type, interval_miles, interval_months, last_miles, last_date, is_active, allow_notifications, is_deferred)',
       )
-      .in('auto_id', autoIds)
+      .in('auto_id', activeAutoIds)
       .eq('is_active', true),
   ])
   if (mileageResult.error) throw mileageResult.error
@@ -293,18 +289,29 @@ export async function checkLoginBusinessRules(
     return
   }
 
-  let profileIds
+  let autoIds
   try {
-    profileIds = await fetchAccessibleProfileIds(supabase, profileId)
+    autoIds = await fetchAccessibleAutoIds(supabase, profileId)
   } catch (error) {
     notifyCheckError($q, 'accessible profiles', error)
+    return
+  }
+
+  if (!autoIds.length) {
+    notifyAction(
+      $q,
+      router,
+      'You do not have an active auto yet. Create an auto to get started.',
+      'Create auto',
+      '/auto',
+    )
     return
   }
 
   const { data: autos, error: autoError } = await supabase
     .from('auto')
     .select('auto_id, year, make, model')
-    .in('profile_id', profileIds)
+    .in('auto_id', autoIds)
     .eq('is_active', true)
     .eq('isTemplate', false)
 
@@ -324,7 +331,7 @@ export async function checkLoginBusinessRules(
     return
   }
 
-  const autoIds = autos.map((auto) => auto.auto_id)
+  autoIds = autos.map((auto) => auto.auto_id)
   const { data: mileageEntries, error: mileageError } = await supabase
     .from('mileage')
     .select('auto_id')

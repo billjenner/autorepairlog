@@ -24,6 +24,9 @@ test('predictions use month intervals and query the current service columns', as
     ],
   }
   globalThis.__rulesTestClient = {
+    rpc() {
+      return Promise.resolve({ data: [{ auto_id: 1 }], error: null })
+    },
     from(table) {
       return {
         select(fields) {
@@ -89,14 +92,8 @@ test('predictions use month intervals and query the current service columns', as
       { miles: 7000, date: '2026-11-05' },
       { miles: 7200, date: '2026-11-06' },
     ]
-    assert.equal(
-      estimateLastServiceDate({ last_miles: 7150 }, { auto: {}, mileage }),
-      '2026-11-06',
-    )
-    assert.equal(
-      estimateLastServiceDate({ last_miles: 7200 }, { auto: {}, mileage }),
-      '2026-11-06',
-    )
+    assert.equal(estimateLastServiceDate({ last_miles: 7150 }, { auto: {}, mileage }), '2026-11-06')
+    assert.equal(estimateLastServiceDate({ last_miles: 7200 }, { auto: {}, mileage }), '2026-11-06')
     assert.equal(
       estimateLastServiceDate(
         { last_miles: 6500 },
@@ -106,14 +103,8 @@ test('predictions use month intervals and query the current service columns', as
     )
     assert.equal(estimateLastServiceDate({ last_miles: 8000 }, { auto: {}, mileage }), null)
     assert.equal(estimateLastServiceDate({ last_miles: 6500 }, { auto: {}, mileage }), null)
-    assert.equal(
-      estimateLastServiceMiles({ last_date: '2026-11-21' }, { auto: {}, mileage }),
-      7490,
-    )
-    assert.equal(
-      estimateLastServiceMiles({ last_date: '2026-11-06' }, { auto: {}, mileage }),
-      7200,
-    )
+    assert.equal(estimateLastServiceMiles({ last_date: '2026-11-21' }, { auto: {}, mileage }), 7490)
+    assert.equal(estimateLastServiceMiles({ last_date: '2026-11-06' }, { auto: {}, mileage }), 7200)
     assert.equal(
       estimateLastServiceMiles(
         { last_date: '2026-10-19' },
@@ -225,7 +216,7 @@ test('login checks include shared autos and report inaccessible profiles', async
 
   const calls = []
   const notices = []
-  let accessible = [{ profile_id: 26 }, { profile_id: 2 }]
+  let accessible = [{ auto_id: 26 }, { auto_id: 2 }]
   let accessError = null
   globalThis.__rulesTestClient = {
     rpc(name) {
@@ -258,19 +249,19 @@ test('login checks include shared autos and report inaccessible profiles', async
     const { checkLoginBusinessRules } = await server.ssrLoadModule('/src/utils/rules.js')
     const q = { notify: (notice) => notices.push(notice) }
     await checkLoginBusinessRules(q, 26, null, {}, false)
-    assert.deepEqual(calls[0], ['rpc', 'accessible_profile_ids'])
+    assert.deepEqual(calls[0], ['rpc', 'accessible_auto_ids'])
     assert.ok(
       calls[1][1].some(
         (filter) =>
           filter[0] === 'in' &&
-          filter[1] === 'profile_id' &&
+          filter[1] === 'auto_id' &&
           JSON.stringify(filter[2]) === JSON.stringify([26, 2]),
       ),
     )
     assert.equal(notices.length, 0)
 
     calls.length = 0
-    accessible = []
+    accessible = null
     await checkLoginBusinessRules(q, 26, null, {}, false)
     assert.equal(calls.length, 1)
     assert.equal(notices.at(-1).type, 'negative')

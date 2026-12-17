@@ -62,7 +62,7 @@
         <RemindersCharts
           v-if="maintenanceTracking && activeSection === 'reminders' && selectedSchedule"
           class="q-pa-md"
-          :profile-id="selectedSchedule.auto?.profile_id"
+          :profile-id="profileStore.currentProfile?.profile_id"
           :auto-id="selectedSchedule.auto_id"
           :schedule-id="selectedSchedule.schedule_id"
         />

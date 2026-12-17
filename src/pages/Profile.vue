@@ -56,11 +56,11 @@
               <q-btn to="/change-password" label="Change Password" color="primary" flat />
             </q-card>
             <q-card flat bordered class="q-pa-md bg-grey-1 q-mt-md">
-              <div class="text-subtitle1 q-mb-sm">Manage shared users</div>
+              <div class="text-subtitle1 q-mb-sm">Manage auto access</div>
               <q-btn
                 flat
                 color="primary"
-                label="Manage shared users"
+                label="Manage auto access"
                 :disable="!currentProfileId"
                 @click="showSharedUsers = true"
               />
@@ -116,7 +116,7 @@
 
           <ManageStationsDialog v-model="showStations" :profile-id="currentProfileId" />
           <ManageLocationsDialog v-model="showLocations" :profile-id="currentProfileId" />
-          <ManageSharedUsersDialog
+          <ManageAutoAccessDialog
             v-model="showSharedUsers"
             :profile-id="currentProfileId"
             :own-email="usersStore.currentUser?.email || ''"
@@ -135,7 +135,7 @@ import { useProfileStore } from '@/stores/profile'
 import { notifySuccess } from '../utils/notify'
 import ManageStationsDialog from '@/components/profile/ManageStationsDialog.vue'
 import ManageLocationsDialog from '@/components/profile/ManageLocationsDialog.vue'
-import ManageSharedUsersDialog from '@/components/profile/ManageSharedUsersDialog.vue'
+import ManageAutoAccessDialog from '@/components/profile/ManageAutoAccessDialog.vue'
 
 defineProps({
   embedded: {

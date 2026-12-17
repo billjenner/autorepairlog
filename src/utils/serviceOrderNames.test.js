@@ -13,7 +13,7 @@ test('deduplicates, trims and sorts names without mixing fields', () => {
   assert.deepEqual(distinctServiceOrderNames(rows, 'mechanic_name'), ['Alice', 'Bob'])
 })
 
-test('fetches all pages scoped to the current auto owner profile', async () => {
+test('fetches all pages scoped to the associated autos', async () => {
   const calls = []
   const first = Array.from({ length: 1000 }, (_, i) => ({
     shop_name: `Shop ${i}`,
@@ -24,8 +24,8 @@ test('fetches all pages scoped to the current auto owner profile', async () => {
       calls.push(['select', value])
       return this
     },
-    eq(field, value) {
-      calls.push(['eq', field, value])
+    in(field, value) {
+      calls.push(['in', field, value])
       return this
     },
     order(field, options) {
@@ -41,6 +41,9 @@ test('fetches all pages scoped to the current auto owner profile', async () => {
     },
   }
   const client = {
+    rpc() {
+      return Promise.resolve({ data: [{ auto_id: 29 }], error: null })
+    },
     from(table) {
       calls.push(['from', table])
       return query
@@ -50,8 +53,7 @@ test('fetches all pages scoped to the current auto owner profile', async () => {
   assert.equal(result.shops.length, 1001)
   assert.deepEqual(result.mechanics, ['Sam'])
   assert.equal(
-    calls.filter((call) => call[0] === 'eq' && call[1] === 'auto.profile_id' && call[2] === 42)
-      .length,
+    calls.filter((call) => call[0] === 'in' && call[1] === 'auto_id' && call[2][0] === 29).length,
     2,
   )
   assert.ok(calls.some((call) => call[0] === 'range' && call[1] === 1000))
@@ -63,7 +65,7 @@ test('requires a profile and surfaces query failures', async () => {
     select() {
       return this
     },
-    eq() {
+    in() {
       return this
     },
     order() {
@@ -73,5 +75,14 @@ test('requires a profile and surfaces query failures', async () => {
       return Promise.resolve({ error: new Error('query failed') })
     },
   }
-  await assert.rejects(fetchServiceOrderNames({ from: () => query }, 7), /query failed/)
+  await assert.rejects(
+    fetchServiceOrderNames(
+      {
+        from: () => query,
+        rpc: async () => ({ data: [{ auto_id: 1 }], error: null }),
+      },
+      7,
+    ),
+    /query failed/,
+  )
 })

@@ -82,7 +82,9 @@ async function load() {
   const currentRequest = ++requestId
   const next = emptyGroups()
   try {
-    const autos = props.profileId ? await predictFutureServices(props.profileId) : []
+    const autos = props.profileId
+      ? await predictFutureServices(props.profileId, Date.now(), true)
+      : []
     const auto = autos.find((item) => String(item.auto_id) === String(props.autoId))
     for (const service of auto?.services || []) {
       if (!service.next_date) continue

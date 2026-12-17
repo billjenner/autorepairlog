@@ -44,6 +44,9 @@ By combining historical records with mileage-based and calendar-based estimates,
 ### 🚘 Vehicle Management
 
 - Maintain records for multiple vehicles.
+- Apply [the owner-association migration](supabase/migrations/20261217000000_sync_profile_auto_owner.sql)
+  followed by [the access migration](supabase/migrations/20261217010000_profile_auto_access.sql)
+  together with this app version. Keep `auto.profile_id` for compatibility.
 - Track vehicle mileage history and driving-rate trends.
 - When adding fuel, prefill prior mileage from the preceding fuel log. If intervening logs lack
   mileage, estimate it using the last recorded mileage, its MPG, and gallons from the
@@ -87,13 +90,12 @@ By combining historical records with mileage-based and calendar-based estimates,
 - Turn fuel tracking and maintenance tracking on or off in Profile. Disabling maintenance tracking
   hides its pages and Dashboard Reminders and stops maintenance notifications; disabling fuel tracking
   hides Fuel navigation.
-- Manage shared-user email entries in Profile. When both users list each other's verified account
-  email, each can view and edit the other's autos and related records. Removing either entry
-  revokes the shared access.
-- Deploy [profile-sharing-access.sql](src/sql/profile-sharing-access.sql) and
-  [profile-sharing-policies.sql](src/sql/profile-sharing-policies.sql) with the app. Review
-  existing database and storage policies before deployment; permissive policies can override
-  access restrictions.
+- Owners can use Manage auto access in Profile to grant verified users owner, editor, or viewer
+  access per auto. Multiple owners are supported; deleting any owner's profile deletes that auto.
+  Existing reciprocal profile shares are not converted and must be granted again.
+- The access migration replaces profile and vehicle-table policies; review other existing storage policies
+  before deployment because permissive policies can override its restrictions. Do not reapply the
+  older profile-sharing policies or owner-sync migration after the access migration.
 - Deploy [profile-auto-cascade.sql](src/sql/profile-auto-cascade.sql) to configure cascading hard
   deletes for profiles, their autos, and dependent database records. These rules also apply when
   deleting an auto or its dependent records directly; the app normally deactivates autos instead.

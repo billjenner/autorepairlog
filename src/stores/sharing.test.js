@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { createPinia, setActivePinia } from 'pinia'
 import { createServer } from 'vite'
 
-test('non-admin lists use all accessible profiles and surface RPC failures', async () => {
+test('non-admin lists use associated autos and surface RPC failures', async () => {
   const calls = []
   const selections = []
   let rpcError = null
@@ -11,7 +11,7 @@ test('non-admin lists use all accessible profiles and surface RPC failures', asy
     rpc(name) {
       calls.push(['rpc', name])
       return Promise.resolve({
-        data: rpcError ? null : [{ profile_id: 26 }, { profile_id: 2 }],
+        data: rpcError ? null : [{ auto_id: 26 }, { auto_id: 2 }],
         error: rpcError,
       })
     },
@@ -93,7 +93,7 @@ test('non-admin lists use all accessible profiles and surface RPC failures', asy
     const filters = calls.filter((call) => call[0] !== 'rpc')
     assert.equal(filters.length, 10)
     for (const [, field, ids] of filters) {
-      assert.ok(['profile_id', 'auto.profile_id'].includes(field))
+      assert.equal(field, 'auto_id')
       assert.deepEqual(ids, [26, 2])
     }
 

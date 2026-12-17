@@ -123,7 +123,7 @@ async function load() {
         .select('service_id')
         .eq('schedule_id', props.scheduleId)
         .eq('is_active', true),
-      predictFutureServices(props.profileId),
+      predictFutureServices(props.profileId, Date.now(), true),
     ])
     if (serviceError) throw serviceError
 

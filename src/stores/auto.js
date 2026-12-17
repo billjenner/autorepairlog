@@ -1,6 +1,6 @@
 import { defineStore, acceptHMRUpdate } from 'pinia'
 import { supabase } from '../lib/supabase'
-import { fetchAccessibleProfileIds } from '../lib/accessibleProfiles'
+import { fetchAccessibleAutoIds } from '../lib/accessibleAutos'
 
 const AUTO_PHOTO_BUCKET = 'auto-photos'
 const AUTO_PHOTO_MAX_BYTES = 10 * 1024 * 1024
@@ -58,19 +58,23 @@ export const useAutoStore = defineStore('Auto', {
           return []
         }
 
-        let profileIds
+        let autoIds
         try {
-          profileIds = await fetchAccessibleProfileIds(supabase, profileId)
+          autoIds = await fetchAccessibleAutoIds(supabase, profileId)
         } catch (error) {
           this.auto = []
           this.error = error.message
+          return []
+        }
+        if (!autoIds.length) {
+          this.auto = []
           return []
         }
 
         const { data, error } = await supabase
           .from('auto')
           .select('*')
-          .in('profile_id', profileIds)
+          .in('auto_id', autoIds)
           .eq('is_active', true)
           .order('created_date', { ascending: false })
 
@@ -102,9 +106,7 @@ export const useAutoStore = defineStore('Auto', {
         }
 
         const { data, error } = await supabase
-          .from('auto')
-          .insert(this.buildAutoPayload(profileId, auto))
-          .select()
+          .rpc('create_owned_auto', { auto_data: this.buildAutoPayload(profileId, auto) })
           .single()
 
         if (error) {
@@ -130,7 +132,11 @@ export const useAutoStore = defineStore('Auto', {
         const autos = []
         let count
         do {
-          const { data, error, count: total } = await supabase
+          const {
+            data,
+            error,
+            count: total,
+          } = await supabase
             .from('auto')
             .select('*, schedule(schedule_id, is_active, service(count))', { count: 'exact' })
             .order('auto_id', { ascending: true })

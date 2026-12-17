@@ -10,13 +10,15 @@ export function distinctServiceOrderNames(rows, field) {
 export async function fetchServiceOrderNames(client, profileId) {
   if (!client) throw new Error('Supabase client is not configured.')
   if (!profileId) throw new Error('A current profile is required.')
+  const autoIds = await fetchAccessibleAutoIds(client, profileId)
+  if (!autoIds.length) return { shops: [], mechanics: [] }
   const rows = []
   const pageSize = 1000
   for (let offset = 0; ; offset += pageSize) {
     const { data, error } = await client
       .from('service_order')
-      .select('shop_name, mechanic_name, auto!inner(profile_id)')
-      .eq('auto.profile_id', profileId)
+      .select('shop_name, mechanic_name')
+      .in('auto_id', autoIds)
       .order('service_order_id', { ascending: true })
       .range(offset, offset + pageSize - 1)
     if (error) throw error
@@ -28,3 +30,4 @@ export async function fetchServiceOrderNames(client, profileId) {
     mechanics: distinctServiceOrderNames(rows, 'mechanic_name'),
   }
 }
+import { fetchAccessibleAutoIds } from '../lib/accessibleAutos.js'

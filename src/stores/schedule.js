@@ -1,6 +1,6 @@
 import { defineStore, acceptHMRUpdate } from 'pinia'
 import { supabase } from '../lib/supabase'
-import { fetchAccessibleProfileIds } from '../lib/accessibleProfiles'
+import { fetchAccessibleAutoIds } from '../lib/accessibleAutos'
 
 const SCHEDULE_SELECT =
   '*, auto:auto!inner(profile_id, isTemplate, is_active, year, make, model, color), ' +
@@ -48,7 +48,9 @@ export const useScheduleStore = defineStore('Schedule', {
 
       if (!isAdmin) {
         try {
-          query = query.in('profile_id', await fetchAccessibleProfileIds(supabase, profileId))
+          const ids = await fetchAccessibleAutoIds(supabase, profileId)
+          if (!ids.length) return []
+          query = query.in('auto_id', ids)
         } catch (error) {
           this.error = error.message
           return []
@@ -93,10 +95,12 @@ export const useScheduleStore = defineStore('Schedule', {
 
         if (!isAdmin) {
           try {
-            query = query.in(
-              'auto.profile_id',
-              await fetchAccessibleProfileIds(supabase, profileId),
-            )
+            const ids = await fetchAccessibleAutoIds(supabase, profileId)
+            if (!ids.length) {
+              this.schedules = []
+              return []
+            }
+            query = query.in('auto_id', ids)
           } catch (error) {
             this.schedules = []
             this.error = error.message
@@ -159,7 +163,11 @@ export const useScheduleStore = defineStore('Schedule', {
         const schedules = []
         let count
         do {
-          const { data, error, count: total } = await supabase
+          const {
+            data,
+            error,
+            count: total,
+          } = await supabase
             .from('schedule')
             .select(SCHEDULE_SELECT, { count: 'exact' })
             .order('schedule_id', { ascending: true })
@@ -304,13 +312,19 @@ export const useScheduleStore = defineStore('Schedule', {
         return false
       }
 
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('service')
         .update({ is_active: false })
         .eq('service_id', serviceId)
+        .select('service_id')
+        .maybeSingle()
 
       if (error) {
         this.error = error.message
+        return false
+      }
+      if (!data) {
+        this.error = 'The service could not be deleted or is no longer accessible.'
         return false
       }
       return true
@@ -333,13 +347,19 @@ export const useScheduleStore = defineStore('Schedule', {
           allow_notifications,
           is_deferred,
         } of updates) {
-          const { error } = await supabase
+          const { data, error } = await supabase
             .from('service')
             .update({ last_miles, last_date, allow_notifications, is_deferred })
             .eq('service_id', service_id)
+            .select('service_id')
+            .maybeSingle()
 
           if (error) {
             this.error = error.message
+            return false
+          }
+          if (!data) {
+            this.error = 'The service could not be updated or is no longer accessible.'
             return false
           }
         }
@@ -485,13 +505,19 @@ export const useScheduleStore = defineStore('Schedule', {
           return false
         }
 
-        const { error } = await supabase
+        const { data, error } = await supabase
           .from('schedule')
           .update({ is_active: false })
           .eq('schedule_id', scheduleId)
+          .select('schedule_id')
+          .maybeSingle()
 
         if (error) {
           this.error = error.message
+          return false
+        }
+        if (!data) {
+          this.error = 'The schedule could not be deleted or is no longer accessible.'
           return false
         }
 

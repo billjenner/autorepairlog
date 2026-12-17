@@ -321,10 +321,7 @@
                 @click="selectedAutoId = props.row.auto_id"
               >
                 <q-td :colspan="props.cols.length">
-                  <AutoServiceDueBadges
-                    :profile-id="props.row.profile_id"
-                    :auto-id="props.row.auto_id"
-                  />
+                  <AutoServiceDueBadges :profile-id="profileId" :auto-id="props.row.auto_id" />
                 </q-td>
               </q-tr>
             </template>
@@ -666,10 +663,7 @@ async function saveAuto() {
     editingOwnerProfileId.value = savedAuto.profile_id
   }
 
-  const profile = await profileStore.setDefaultAutoIfMissing(
-    savedAuto.profile_id,
-    savedAuto.auto_id,
-  )
+  const profile = await profileStore.setDefaultAutoIfMissing(profileId.value, savedAuto.auto_id)
   if (!profile) {
     autoStore.error = `Auto saved, but its default could not be set: ${profileStore.error}`
     return

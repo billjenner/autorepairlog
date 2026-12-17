@@ -1228,7 +1228,7 @@ async function saveServiceOrderChanges() {
   }
 
   const savedAuto = serviceOrderStore.autoOptions.find((auto) => auto.auto_id === saved.auto_id)
-  if (savedAuto?.profile_id === currentProfileId.value) {
+  if (savedAuto) {
     shopNames.value = distinctServiceOrderNames(
       [...shopNames.value.map((shop_name) => ({ shop_name })), saved],
       'shop_name',

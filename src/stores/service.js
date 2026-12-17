@@ -1,6 +1,6 @@
 import { defineStore, acceptHMRUpdate } from 'pinia'
 import { supabase } from '../lib/supabase'
-import { fetchAccessibleProfileIds } from '../lib/accessibleProfiles'
+import { fetchAccessibleAutoIds } from '../lib/accessibleAutos'
 
 export const useServiceStore = defineStore('Service', {
   state: () => ({
@@ -58,7 +58,9 @@ export const useServiceStore = defineStore('Service', {
 
       if (!isAdmin) {
         try {
-          query = query.in('auto.profile_id', await fetchAccessibleProfileIds(supabase, profileId))
+          const ids = await fetchAccessibleAutoIds(supabase, profileId)
+          if (!ids.length) return []
+          query = query.in('auto_id', ids)
         } catch (error) {
           this.error = error.message
           return []
@@ -101,9 +103,10 @@ export const useServiceStore = defineStore('Service', {
 
       if (!isAdmin) {
         try {
-          const ids = await fetchAccessibleProfileIds(supabase, profileId)
-          autoQuery = autoQuery.in('profile_id', ids)
-          scheduleQuery = scheduleQuery.in('auto.profile_id', ids)
+          const ids = await fetchAccessibleAutoIds(supabase, profileId)
+          if (!ids.length) return { hasAuto: false, hasSchedule: false, hasDashboard: false }
+          autoQuery = autoQuery.in('auto_id', ids)
+          scheduleQuery = scheduleQuery.in('auto_id', ids)
         } catch (error) {
           this.error = error.message
           return null
@@ -155,7 +158,9 @@ export const useServiceStore = defineStore('Service', {
 
       if (!isAdmin) {
         try {
-          query = query.in('auto.profile_id', await fetchAccessibleProfileIds(supabase, profileId))
+          const ids = await fetchAccessibleAutoIds(supabase, profileId)
+          if (!ids.length) return []
+          query = query.in('auto_id', ids)
         } catch (error) {
           this.error = error.message
           return null
@@ -277,13 +282,19 @@ export const useServiceStore = defineStore('Service', {
           return false
         }
 
-        const { error } = await supabase
+        const { data, error } = await supabase
           .from('service')
           .update({ is_active: false })
           .eq('service_id', serviceId)
+          .select('service_id')
+          .maybeSingle()
 
         if (error) {
           this.error = error.message
+          return false
+        }
+        if (!data) {
+          this.error = 'The service could not be deleted or is no longer accessible.'
           return false
         }
 

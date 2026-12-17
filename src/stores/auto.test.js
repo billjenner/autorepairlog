@@ -42,7 +42,9 @@ test('admin auto management loads all records, edits details and handles permane
     },
     rpc(name, payload) {
       calls.push(['rpc', name, payload])
-      return Promise.resolve(response)
+      const result = Promise.resolve(response)
+      result.single = () => Promise.resolve(response)
+      return result
     },
     storage: {
       from() {
@@ -159,6 +161,15 @@ test('admin auto management loads all records, edits details and handles permane
     assert.equal(await store.permanentlyDeleteAuto(7), true)
     assert.deepEqual(calls.at(-1), ['rpc', 'admin_delete_auto', { target_auto_id: 7 }])
     assert.deepEqual(store.managedAutos, [secondAuto])
+
+    response = { data: { auto_id: 9, profile_id: 3, make: 'New' }, error: null }
+    assert.equal((await store.createAuto(3, { make: ' New ' })).auto_id, 9)
+    assert.equal(calls.at(-1)[1], 'create_owned_auto')
+    assert.equal(calls.at(-1)[2].auto_data.profile_id, 3)
+    assert.equal(calls.at(-1)[2].auto_data.make, 'New')
+    response = { data: null, error: new Error('Creation denied') }
+    assert.equal(await store.createAuto(3, { make: 'New' }), null)
+    assert.equal(store.error, 'Creation denied')
   } finally {
     delete globalThis.__autoManagementTestClient
     await server.close()

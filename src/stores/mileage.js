@@ -267,10 +267,19 @@ export const useMileageStore = defineStore('Mileage', {
           return false
         }
 
-        const { error } = await supabase.from('mileage').delete().eq('mileage_id', mileageId)
+        const { data, error } = await supabase
+          .from('mileage')
+          .delete()
+          .eq('mileage_id', mileageId)
+          .select('mileage_id')
+          .maybeSingle()
 
         if (error) {
           this.error = error.message
+          return false
+        }
+        if (!data) {
+          this.error = 'The mileage record could not be deleted or is no longer accessible.'
           return false
         }
 

@@ -1,6 +1,6 @@
 import { defineStore, acceptHMRUpdate } from 'pinia'
 import { supabase } from '../lib/supabase'
-import { fetchAccessibleProfileIds } from '../lib/accessibleProfiles'
+import { fetchAccessibleAutoIds } from '../lib/accessibleAutos'
 
 const INVOICE_BUCKET = 'service-invoices'
 const INVOICE_MAX_BYTES = 10 * 1024 * 1024
@@ -60,7 +60,9 @@ export const useServiceOrderStore = defineStore('ServiceOrder', {
 
       if (!isAdmin) {
         try {
-          query = query.in('profile_id', await fetchAccessibleProfileIds(supabase, profileId))
+          const ids = await fetchAccessibleAutoIds(supabase, profileId)
+          if (!ids.length) return []
+          query = query.in('auto_id', ids)
         } catch (error) {
           this.error = error.message
           return []
@@ -347,13 +349,19 @@ export const useServiceOrderStore = defineStore('ServiceOrder', {
           return false
         }
 
-        const { error } = await supabase
+        const { data, error } = await supabase
           .from('service_order')
           .update({ is_active: false })
           .eq('service_order_id', serviceOrderId)
+          .select('service_order_id')
+          .maybeSingle()
 
         if (error) {
           this.error = error.message
+          return false
+        }
+        if (!data) {
+          this.error = 'The service order could not be deleted or is no longer accessible.'
           return false
         }
 

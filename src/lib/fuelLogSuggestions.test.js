@@ -5,6 +5,10 @@ import { fetchFuelLogSuggestions } from './fuelLogSuggestions.js'
 function mockClient(pages) {
   const calls = []
   const client = {
+    rpc(name, args) {
+      calls.push(['rpc', name, args])
+      return Promise.resolve({ data: [{ auto_id: 29 }], error: null })
+    },
     from(table) {
       calls.push(['from', table])
       return {
@@ -14,6 +18,10 @@ function mockClient(pages) {
         },
         eq(column, value) {
           calls.push(['eq', column, value])
+          return this
+        },
+        in(column, value) {
+          calls.push(['in', column, value])
           return this
         },
         order(column) {
@@ -53,14 +61,15 @@ test('loads profile fuel logs across pages and independently deduplicates sugges
     locations: ['Independent', 'Other', 'Town'],
   })
   assert.deepEqual(calls, [
+    ['rpc', 'accessible_auto_ids', { target_profile_id: 42, owners_only: false }],
     ['from', 'fuel_log'],
-    ['select', 'station, location, auto!inner(profile_id)'],
-    ['eq', 'auto.profile_id', 42],
+    ['select', 'station, location'],
+    ['in', 'auto_id', [29]],
     ['order', 'fuel_log_id'],
     ['range', 0, 999],
     ['from', 'fuel_log'],
-    ['select', 'station, location, auto!inner(profile_id)'],
-    ['eq', 'auto.profile_id', 42],
+    ['select', 'station, location'],
+    ['in', 'auto_id', [29]],
     ['order', 'fuel_log_id'],
     ['range', 1000, 1999],
   ])
