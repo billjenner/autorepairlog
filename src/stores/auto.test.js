@@ -161,9 +161,11 @@ test('admin auto management loads all records, edits details and handles permane
     assert.deepEqual(removedPhotos, ['managed-photo', 'new-photo'])
 
     calls.length = 0
-    response = { data: { auto_id: 7 }, error: null }
+    response = { data: true, error: null }
     assert.equal(await store.deleteAuto(7), true)
-    assert.ok(!calls.some((call) => call[0] === 'eq' && call[1] === 'profile_id'))
+    assert.deepEqual(calls, [
+      ['rpc', 'deactivate_auto', { target_auto_id: 7 }],
+    ])
 
     response = { data: null, error: new Error('Deletion denied') }
     assert.equal(await store.permanentlyDeleteAuto(7), false)

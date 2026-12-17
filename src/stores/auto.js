@@ -435,18 +435,15 @@ export const useAutoStore = defineStore('Auto', {
           return false
         }
 
-        const { data, error } = await supabase
-          .from('auto')
-          .update({ is_active: false })
-          .eq('auto_id', autoId)
-          .select('auto_id')
-          .maybeSingle()
+        const { data, error } = await supabase.rpc('deactivate_auto', {
+          target_auto_id: autoId,
+        })
 
         if (error) {
           this.error = error.message
           return false
         }
-        if (!data) {
+        if (data !== true) {
           this.error = 'The auto could not be deleted or is no longer accessible.'
           return false
         }
