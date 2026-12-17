@@ -1,11 +1,11 @@
 <template>
-  <div class="row justify-between items-center full-width">
+  <div class="row justify-between items-center q-mx-auto" style="width: 90%">
     <q-badge
       v-for="bucket in buckets"
       :key="bucket.key"
       :color="bucket.color"
       :text-color="bucket.textColor"
-      class="q-pa-sm q-mx-md q-my-md cursor-pointer"
+      class="q-pa-sm q-mx-md q-mt-sm q-mb-md cursor-pointer"
       :label="`${bucket.label} (${bucket.count})`"
       @click="openBucket(bucket)"
     />

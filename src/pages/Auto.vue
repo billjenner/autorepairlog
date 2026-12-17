@@ -259,6 +259,7 @@
             <template #body="props">
               <q-tr
                 :props="props"
+                no-hover
                 class="cursor-pointer"
                 :class="{ 'bg-secondary text-white': selectedAutoId === props.row.auto_id }"
                 @click="toggleAutoSelection(props.row)"
@@ -277,8 +278,8 @@
                       <q-img
                         :src="autoPhotoUrls[props.row.auto_id]"
                         :alt="`${autoLabel(props.row)} photo`"
-                        width="48px"
-                        height="48px"
+                        width="72px"
+                        height="72px"
                         fit="cover"
                         class="rounded-borders"
                       />
@@ -316,6 +317,7 @@
               </q-tr>
               <q-tr
                 :props="props"
+                no-hover
                 class="cursor-pointer"
                 :class="{ 'bg-secondary text-white': selectedAutoId === props.row.auto_id }"
                 @click="selectedAutoId = props.row.auto_id"
