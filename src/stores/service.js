@@ -52,7 +52,7 @@ export const useServiceStore = defineStore('Service', {
 
       let query = supabase
         .from('schedule')
-        .select('schedule_id, auto_id, auto:auto_id!inner(profile_id, year, make, model, color)')
+        .select('schedule_id, auto_id, auto:auto_id!inner(year, make, model, color)')
         .eq('is_active', true)
         .eq('auto.is_active', true)
 
@@ -97,7 +97,7 @@ export const useServiceStore = defineStore('Service', {
         .eq('is_active', true)
       let scheduleQuery = supabase
         .from('schedule')
-        .select('schedule_id, auto:auto_id!inner(profile_id)', { count: 'exact', head: true })
+        .select('schedule_id, auto:auto_id!inner(auto_id)', { count: 'exact', head: true })
         .eq('is_active', true)
         .eq('auto.is_active', true)
 
@@ -150,7 +150,7 @@ export const useServiceStore = defineStore('Service', {
       let query = supabase
         .from('schedule')
         .select(
-          'schedule_id, auto_id, auto:auto_id!inner(profile_id, year, make, model, color, is_active), service!inner(service_id, is_active)',
+          'schedule_id, auto_id, auto:auto_id!inner(year, make, model, color, is_active), service!inner(service_id, is_active)',
         )
         .eq('is_active', true)
         .eq('auto.is_active', true)

@@ -46,7 +46,12 @@ By combining historical records with mileage-based and calendar-based estimates,
 - Maintain records for multiple vehicles.
 - Apply [the owner-association migration](supabase/migrations/20261217000000_sync_profile_auto_owner.sql)
   followed by [the access migration](supabase/migrations/20261217010000_profile_auto_access.sql)
-  together with this app version. Keep `auto.profile_id` for compatibility.
+  and [the dependency-removal migration](supabase/migrations/20261217020000_remove_auto_profile_dependencies.sql)
+  together with this app version. Once the app is deployed and verified, apply
+  [the column-removal migration](supabase/migrations/20261217030000_drop_auto_profile_id.sql).
+  It removes the legacy `auto.profile_id` values; ownership is maintained in `profile_auto`.
+  The drop fails if tracked database objects still depend on the column. Check external clients
+  and dynamically generated SQL separately before applying it.
 - Track vehicle mileage history and driving-rate trends.
 - When adding fuel, prefill prior mileage from the preceding fuel log. If intervening logs lack
   mileage, estimate it using the last recorded mileage, its MPG, and gallons from the
@@ -62,7 +67,7 @@ By combining historical records with mileage-based and calendar-based estimates,
 - Administrators can use Manage Autos in the navigation drawer to manage all autos, including
   inactive records, and permanently delete them after confirmation. Deploy
   [admin-delete-auto.sql](src/sql/admin-delete-auto.sql) after the
-  sharing policies and cascade migration. Deletion clears matching default-auto selections and
+  access and cascade migrations. Deletion clears matching default-auto selections and
   removes dependent database records; stored photos and invoices require separate cleanup.
 
 ### 📊 Insights & Reporting
@@ -95,9 +100,12 @@ By combining historical records with mileage-based and calendar-based estimates,
   Existing reciprocal profile shares are not converted and must be granted again.
 - The access migration replaces profile and vehicle-table policies; review other existing storage policies
   before deployment because permissive policies can override its restrictions. Do not reapply the
-  older profile-sharing policies or owner-sync migration after the access migration.
+  older schema scripts, profile-sharing policies, or owner-sync migration after the access migration.
+  Do not reapply the access migration after the dependency-removal migration, or the
+  dependency-removal migration after the column is removed.
 - Deploy [profile-auto-cascade.sql](src/sql/profile-auto-cascade.sql) to configure cascading hard
-  deletes for profiles, their autos, and dependent database records. These rules also apply when
+  deletes for dependent database records after the access migration. Profile deletion removes autos
+  through their owner associations. These rules also apply when
   deleting an auto or its dependent records directly; the app normally deactivates autos instead.
   Photo and invoice storage objects are not deleted by these database cascades and require separate
   cleanup.

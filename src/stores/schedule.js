@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 import { fetchAccessibleAutoIds } from '../lib/accessibleAutos'
 
 const SCHEDULE_SELECT =
-  '*, auto:auto!inner(profile_id, isTemplate, is_active, year, make, model, color), ' +
+  '*, auto:auto!inner(isTemplate, is_active, year, make, model, color), ' +
   'service(service_id, name, interval_miles, interval_months, last_date, last_miles, allow_notifications, is_deferred)'
 
 export function templateAutoLabel(auto) {
@@ -203,7 +203,7 @@ export const useScheduleStore = defineStore('Schedule', {
 
       const { data, error } = await supabase
         .from('auto')
-        .select('auto_id, profile_id, isTemplate, is_active, year, make, model, color')
+        .select('auto_id, isTemplate, is_active, year, make, model, color')
         .order('is_active', { ascending: false })
         .order('make', { ascending: true })
         .order('model', { ascending: true })

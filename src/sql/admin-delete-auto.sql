@@ -1,4 +1,4 @@
--- Deploy after profile-auto-cascade.sql and profile-sharing-policies.sql.
+-- Deploy after profile-auto-cascade.sql and the profile_auto access migration.
 -- Stored photo and invoice objects are not removed by database cascades.
 CREATE OR REPLACE FUNCTION public.admin_delete_auto(target_auto_id bigint)
 RETURNS boolean

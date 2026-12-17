@@ -1,4 +1,4 @@
--- Run against a test database after profile-auto-cascade.sql.
+-- Run against a test database after the dependency-removal migration and profile-auto-cascade.sql.
 BEGIN;
 
 DO $test$
@@ -18,8 +18,10 @@ BEGIN
          (user_b, user_b::text || '@example.invalid');
   INSERT INTO public.profile(user_id) VALUES (user_a) RETURNING profile_id INTO profile_a;
   INSERT INTO public.profile(user_id) VALUES (user_b) RETURNING profile_id INTO profile_b;
-  INSERT INTO public.auto(profile_id) VALUES (profile_a) RETURNING auto_id INTO auto_a;
-  INSERT INTO public.auto(profile_id) VALUES (profile_b) RETURNING auto_id INTO auto_b;
+  INSERT INTO public.auto DEFAULT VALUES RETURNING auto_id INTO auto_a;
+  INSERT INTO public.auto DEFAULT VALUES RETURNING auto_id INTO auto_b;
+  INSERT INTO public.profile_auto(profile_id, auto_id, access_level)
+    VALUES (profile_a, auto_a, 'owner'), (profile_b, auto_b, 'owner');
   INSERT INTO public.mileage(auto_id, miles) VALUES (auto_a, 100), (auto_b, 200);
   INSERT INTO public.fuel_log(auto_id) VALUES (auto_a), (auto_b);
   INSERT INTO public.schedule(auto_id) VALUES (auto_a) RETURNING schedule_id INTO schedule_a;

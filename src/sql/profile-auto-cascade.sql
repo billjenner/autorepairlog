@@ -1,10 +1,5 @@
--- Deploy to existing databases. Hard deletes also delete dependent records.
+-- Deploy after the profile_auto access migration. Hard deletes also delete dependent records.
 BEGIN;
-
-ALTER TABLE public.auto
-  DROP CONSTRAINT IF EXISTS auto_profile_id_fkey,
-  ADD CONSTRAINT auto_profile_id_fkey
-    FOREIGN KEY (profile_id) REFERENCES public.profile(profile_id) ON DELETE CASCADE;
 
 ALTER TABLE public.mileage
   DROP CONSTRAINT IF EXISTS mileage_auto_id_fkey,
@@ -58,7 +53,6 @@ BEGIN
   INTO blocking_constraint
   FROM pg_constraint c
   JOIN (VALUES
-    ('public.auto', 'profile_id', 'public.profile'),
     ('public.mileage', 'auto_id', 'public.auto'),
     ('public.fuel_log', 'auto_id', 'public.auto'),
     ('public.schedule', 'auto_id', 'public.auto'),

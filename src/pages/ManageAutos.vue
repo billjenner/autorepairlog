@@ -289,7 +289,6 @@ function onPhotoRejected() {
 
 async function removePhoto() {
   const updated = await autoStore.removeAutoPhoto(
-    editingAuto.value.profile_id,
     editingAuto.value.auto_id,
     editingAuto.value.photo_url,
   )
@@ -304,13 +303,13 @@ async function removePhoto() {
 
 async function saveAuto() {
   const auto = editingAuto.value
-  if (!(await autoStore.updateManagedAuto(auto.profile_id, auto.auto_id, form))) {
+  if (!(await autoStore.updateManagedAuto(auto.auto_id, form))) {
     $q.notify({ color: 'negative', message: autoStore.error })
     return
   }
   if (photoFile.value) {
     const updated = await autoStore.uploadAutoPhoto(
-      auto.profile_id,
+      profileStore.currentProfile?.profile_id,
       auto.auto_id,
       photoFile.value,
       auto.photo_url,

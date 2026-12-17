@@ -1253,9 +1253,8 @@ async function saveServiceOrderChanges() {
   }
 
   if (invoiceFile.value) {
-    const auto = serviceOrderStore.autoOptions.find((item) => item.auto_id === saved.auto_id)
     const withInvoice = await serviceOrderStore.uploadInvoice(
-      auto?.profile_id,
+      currentProfileId.value,
       saved.auto_id,
       saved.service_order_id,
       invoiceFile.value,

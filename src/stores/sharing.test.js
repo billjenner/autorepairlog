@@ -115,7 +115,7 @@ test('non-admin lists use associated autos and surface RPC failures', async () =
     await schedule.loadServices(1)
     await schedule.copyServices(1, 2)
     const scheduleSelection =
-      '*, auto:auto!inner(profile_id, isTemplate, is_active, year, make, model, color), ' +
+      '*, auto:auto!inner(isTemplate, is_active, year, make, model, color), ' +
       'service(service_id, name, interval_miles, interval_months, last_date, last_miles, allow_notifications, is_deferred)'
     assert.deepEqual(selections, [
       ['schedule', scheduleSelection],

@@ -27,9 +27,8 @@ export const useAutoStore = defineStore('Auto', {
       return Math.trunc(numericValue)
     },
 
-    buildAutoPayload(profileId, auto = {}) {
+    buildAutoPayload(auto = {}) {
       return {
-        profile_id: profileId,
         isTemplate: Boolean(auto.isTemplate),
         year: this.toNullableNonNegativeInteger(auto.year),
         make: auto.make?.trim() || null,
@@ -106,7 +105,9 @@ export const useAutoStore = defineStore('Auto', {
         }
 
         const { data, error } = await supabase
-          .rpc('create_owned_auto', { auto_data: this.buildAutoPayload(profileId, auto) })
+          .rpc('create_owned_auto', {
+            auto_data: { ...this.buildAutoPayload(auto), profile_id: profileId },
+          })
           .single()
 
         if (error) {
@@ -159,7 +160,7 @@ export const useAutoStore = defineStore('Auto', {
       }
     },
 
-    async updateManagedAuto(profileId, autoId, auto) {
+    async updateManagedAuto(autoId, auto) {
       this.error = null
       this.loading = true
       try {
@@ -167,18 +168,16 @@ export const useAutoStore = defineStore('Auto', {
           this.error = 'Supabase client is not configured.'
           return null
         }
-        if (!profileId || !autoId) {
-          this.error = 'A profile and auto are required to update an auto.'
+        if (!autoId) {
+          this.error = 'An auto is required to update an auto.'
           return null
         }
-        const payload = this.buildAutoPayload(profileId, auto)
-        delete payload.profile_id
+        const payload = this.buildAutoPayload(auto)
         payload.is_active = Boolean(auto.is_active)
         const { data, error } = await supabase
           .from('auto')
           .update(payload)
           .eq('auto_id', autoId)
-          .eq('profile_id', profileId)
           .select()
           .single()
         if (error) {
@@ -224,7 +223,7 @@ export const useAutoStore = defineStore('Auto', {
       }
     },
 
-    async updateAuto(profileId, autoId, auto = {}) {
+    async updateAuto(autoId, auto = {}) {
       this.error = null
       this.loading = true
 
@@ -234,19 +233,17 @@ export const useAutoStore = defineStore('Auto', {
           return null
         }
 
-        if (!profileId || !autoId) {
-          this.error = 'A profile and auto are required to update a auto.'
+        if (!autoId) {
+          this.error = 'An auto is required to update an auto.'
           return null
         }
 
-        const payload = this.buildAutoPayload(profileId, auto)
-        delete payload.profile_id
+        const payload = this.buildAutoPayload(auto)
 
         const { data, error } = await supabase
           .from('auto')
           .update(payload)
           .eq('auto_id', autoId)
-          .eq('profile_id', profileId)
           .select()
           .single()
 
@@ -334,7 +331,6 @@ export const useAutoStore = defineStore('Auto', {
           .from('auto')
           .update({ photo_url: photoPath })
           .eq('auto_id', autoId)
-          .eq('profile_id', profileId)
           .select()
           .single()
 
@@ -369,7 +365,7 @@ export const useAutoStore = defineStore('Auto', {
       }
     },
 
-    async removeAutoPhoto(profileId, autoId, previousPhotoPath = undefined) {
+    async removeAutoPhoto(autoId, previousPhotoPath = undefined) {
       this.error = null
       this.loading = true
 
@@ -379,8 +375,8 @@ export const useAutoStore = defineStore('Auto', {
           return null
         }
 
-        if (!profileId || !autoId) {
-          this.error = 'A profile and auto are required to remove an auto photo.'
+        if (!autoId) {
+          this.error = 'An auto is required to remove an auto photo.'
           return null
         }
 
@@ -397,7 +393,6 @@ export const useAutoStore = defineStore('Auto', {
           .from('auto')
           .update({ photo_url: null })
           .eq('auto_id', autoId)
-          .eq('profile_id', profileId)
           .select()
           .single()
 
@@ -425,7 +420,7 @@ export const useAutoStore = defineStore('Auto', {
       }
     },
 
-    async deleteAuto(profileId, autoId) {
+    async deleteAuto(autoId) {
       this.error = null
       this.loading = true
 
@@ -435,8 +430,8 @@ export const useAutoStore = defineStore('Auto', {
           return false
         }
 
-        if (!profileId || !autoId) {
-          this.error = 'A profile and auto are required to delete a auto.'
+        if (!autoId) {
+          this.error = 'An auto is required to delete an auto.'
           return false
         }
 
@@ -444,7 +439,6 @@ export const useAutoStore = defineStore('Auto', {
           .from('auto')
           .update({ is_active: false })
           .eq('auto_id', autoId)
-          .eq('profile_id', profileId)
           .select('auto_id')
           .maybeSingle()
 

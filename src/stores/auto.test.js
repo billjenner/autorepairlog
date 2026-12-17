@@ -6,6 +6,7 @@ import { createServer } from 'vite'
 test('admin auto management loads all records, edits details and handles permanent deletion', async () => {
   const calls = []
   const removedPhotos = []
+  const uploadedPhotos = []
   let response = { data: [], error: null, count: 0 }
   let pages = null
   globalThis.__autoManagementTestClient = {
@@ -35,6 +36,9 @@ test('admin auto management loads all records, edits details and handles permane
         single() {
           return Promise.resolve(response)
         },
+        maybeSingle() {
+          return Promise.resolve(response)
+        },
         then(resolve) {
           resolve(pages ? pages.shift() : response)
         },
@@ -49,7 +53,10 @@ test('admin auto management loads all records, edits details and handles permane
     storage: {
       from() {
         return {
-          upload: async () => ({ error: null }),
+          upload: async (path) => {
+            uploadedPhotos.push(path)
+            return { error: null }
+          },
           remove: async (paths) => {
             removedPhotos.push(...paths)
             return { error: null }
@@ -86,7 +93,6 @@ test('admin auto management loads all records, edits details and handles permane
     const store = useAutoStore()
     const auto = {
       auto_id: 7,
-      profile_id: 3,
       make: 'Old',
       is_active: false,
       schedule: [
@@ -120,8 +126,8 @@ test('admin auto management loads all records, edits details and handles permane
     pages = null
 
     calls.length = 0
-    response = { data: { auto_id: 7, profile_id: 3, make: 'New', is_active: true }, error: null }
-    await store.updateManagedAuto(3, 7, {
+    response = { data: { auto_id: 7, make: 'New', is_active: true }, error: null }
+    await store.updateManagedAuto(7, {
       make: ' New ',
       model: 'A',
       is_active: true,
@@ -131,21 +137,33 @@ test('admin auto management loads all records, edits details and handles permane
     assert.equal(store.managedAutos[0].is_active, true)
     assert.deepEqual(store.managedAutos[0].schedule, auto.schedule)
     assert.ok(calls.some((call) => call[0] === 'update' && call[1].is_active === true))
-    assert.ok(calls.some((call) => call[0] === 'eq' && call[1] === 'profile_id' && call[2] === 3))
+    assert.ok(!calls.some((call) => call[0] === 'eq' && call[1] === 'profile_id'))
+
+    calls.length = 0
+    await store.updateAuto(7, { make: 'New' })
+    assert.ok(calls.some((call) => call[0] === 'eq' && call[1] === 'auto_id' && call[2] === 7))
+    assert.ok(!calls.some((call) => call[0] === 'eq' && call[1] === 'profile_id'))
 
     store.auto = [{ auto_id: 7, photo_url: 'stale-photo' }]
     response = { data: { auto_id: 7, photo_url: 'new-photo' }, error: null }
     await store.uploadAutoPhoto(
-      3,
+      99,
       7,
       { type: 'image/png', size: 10, name: 'photo.png' },
       'managed-photo',
     )
     assert.deepEqual(removedPhotos, ['managed-photo'])
+    assert.ok(uploadedPhotos[0].startsWith('99/7/'))
+    assert.ok(!calls.some((call) => call[0] === 'eq' && call[1] === 'profile_id'))
     assert.deepEqual(store.managedAutos[0].schedule, auto.schedule)
     response = { data: { auto_id: 7, photo_url: null }, error: null }
-    await store.removeAutoPhoto(3, 7, 'new-photo')
+    await store.removeAutoPhoto(7, 'new-photo')
     assert.deepEqual(removedPhotos, ['managed-photo', 'new-photo'])
+
+    calls.length = 0
+    response = { data: { auto_id: 7 }, error: null }
+    assert.equal(await store.deleteAuto(7), true)
+    assert.ok(!calls.some((call) => call[0] === 'eq' && call[1] === 'profile_id'))
 
     response = { data: null, error: new Error('Deletion denied') }
     assert.equal(await store.permanentlyDeleteAuto(7), false)
@@ -162,7 +180,7 @@ test('admin auto management loads all records, edits details and handles permane
     assert.deepEqual(calls.at(-1), ['rpc', 'admin_delete_auto', { target_auto_id: 7 }])
     assert.deepEqual(store.managedAutos, [secondAuto])
 
-    response = { data: { auto_id: 9, profile_id: 3, make: 'New' }, error: null }
+    response = { data: { auto_id: 9, make: 'New' }, error: null }
     assert.equal((await store.createAuto(3, { make: ' New ' })).auto_id, 9)
     assert.equal(calls.at(-1)[1], 'create_owned_auto')
     assert.equal(calls.at(-1)[2].auto_data.profile_id, 3)

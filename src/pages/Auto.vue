@@ -393,7 +393,6 @@ const profileStore = useProfileStore()
 const usersStore = useUsersStore()
 const showForm = ref(false)
 const editingAutoId = ref(null)
-const editingOwnerProfileId = ref(null)
 const selectedAutos = ref([])
 const showMileageForm = ref(false)
 const pendingDeleteAuto = ref(null)
@@ -499,7 +498,6 @@ function resetForm() {
   Object.assign(form, createEmptyForm())
   loadedLatest = null
   editingAutoId.value = null
-  editingOwnerProfileId.value = null
   photoFile.value = null
   photoPreviewUrl.value = null
   attachedPhotoPath.value = null
@@ -554,7 +552,6 @@ async function editAuto(auto) {
     isTemplate: auto.isTemplate,
   })
   editingAutoId.value = auto.auto_id
-  editingOwnerProfileId.value = auto.profile_id
   const latest = await mileageStore.fetchLatestRecord(auto.auto_id)
   if (latest) {
     form.latest_mileage = latest.miles
@@ -574,10 +571,7 @@ async function removeAutoPhoto() {
     return
   }
 
-  const updatedAuto = await autoStore.removeAutoPhoto(
-    editingOwnerProfileId.value,
-    editingAutoId.value,
-  )
+  const updatedAuto = await autoStore.removeAutoPhoto(editingAutoId.value)
   if (!updatedAuto) {
     return
   }
@@ -596,7 +590,6 @@ function requestDeleteEditedAuto() {
 
   pendingDeleteAuto.value = {
     auto_id: editingAutoId.value,
-    profile_id: editingOwnerProfileId.value,
     year: form.year,
     make: form.make,
     model: form.model,
@@ -651,7 +644,7 @@ async function saveAuto() {
   const isAdmin = Number(profileStore.currentProfile?.admin_level) > 0
   const payload = { ...form, isTemplate: isAdmin ? form.isTemplate : false }
   let savedAuto = isEditing
-    ? await autoStore.updateAuto(editingOwnerProfileId.value, editingAutoId.value, payload)
+    ? await autoStore.updateAuto(editingAutoId.value, payload)
     : await autoStore.createAuto(profileId.value, payload)
 
   if (!savedAuto) {
@@ -660,7 +653,6 @@ async function saveAuto() {
 
   if (!isEditing) {
     editingAutoId.value = savedAuto.auto_id
-    editingOwnerProfileId.value = savedAuto.profile_id
   }
 
   const profile = await profileStore.setDefaultAutoIfMissing(profileId.value, savedAuto.auto_id)
@@ -670,11 +662,7 @@ async function saveAuto() {
   }
 
   if (photoFile.value) {
-    savedAuto = await autoStore.uploadAutoPhoto(
-      savedAuto.profile_id,
-      savedAuto.auto_id,
-      photoFile.value,
-    )
+    savedAuto = await autoStore.uploadAutoPhoto(profileId.value, savedAuto.auto_id, photoFile.value)
     if (!savedAuto) {
       return
     }
@@ -709,7 +697,7 @@ async function deleteAuto() {
     return
   }
 
-  const deleted = await autoStore.deleteAuto(auto.profile_id, auto.auto_id)
+  const deleted = await autoStore.deleteAuto(auto.auto_id)
   if (deleted) {
     pendingDeleteAuto.value = null
     if (editingAutoId.value === auto.auto_id) {

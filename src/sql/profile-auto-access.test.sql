@@ -1,4 +1,4 @@
--- Run against a test database after 20261217010000_profile_auto_access.sql.
+-- Run against a test database after 20261217030000_drop_auto_profile_id.sql.
 \set ON_ERROR_STOP on
 BEGIN;
 DO $test$
@@ -15,6 +15,11 @@ DECLARE
   vehicle bigint;
   n integer;
 BEGIN
+  IF EXISTS (SELECT 1 FROM pg_catalog.pg_attribute
+             WHERE attrelid = 'public.auto'::regclass
+               AND attname = 'profile_id' AND NOT attisdropped) THEN
+    RAISE EXCEPTION 'The legacy auto profile column still exists';
+  END IF;
   INSERT INTO auth.users(id, email, email_confirmed_at)
   VALUES (user_a, user_a::text || '@example.invalid', now()),
          (user_b, user_b::text || '@example.invalid', now()),
@@ -108,8 +113,10 @@ BEGIN
   PERFORM public.set_auto_access(vehicle, user_c::text || '@example.invalid', 'viewer');
   PERFORM public.set_auto_access(vehicle, user_a::text || '@example.invalid', NULL);
   EXECUTE 'RESET ROLE';
-  IF (SELECT profile_id FROM public.auto WHERE auto_id = vehicle) <> profile_d THEN
-    RAISE EXCEPTION 'Compatibility owner was not transferred';
+  IF EXISTS (SELECT 1 FROM public.profile_auto WHERE auto_id = vehicle AND profile_id = profile_a)
+     OR NOT EXISTS (SELECT 1 FROM public.profile_auto
+                    WHERE auto_id = vehicle AND profile_id = profile_d AND access_level = 'owner') THEN
+    RAISE EXCEPTION 'Owner associations were not updated';
   END IF;
   DELETE FROM public.profile WHERE profile_id = profile_a;
   IF NOT EXISTS (SELECT 1 FROM public.auto WHERE auto_id = vehicle) THEN
