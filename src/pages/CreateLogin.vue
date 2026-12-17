@@ -38,7 +38,7 @@
           :type="showPassword ? 'text' : 'password'"
           outlined
           dense
-          autocomplete="off"
+          autocomplete="new-password"
           :rules="[(val) => !!val || 'Password is required']"
         >
           <template #append>
@@ -49,6 +49,19 @@
             />
           </template>
         </q-input>
+
+        <q-input
+          v-model="confirmPassword"
+          label="Confirm password"
+          :type="showPassword ? 'text' : 'password'"
+          outlined
+          dense
+          autocomplete="new-password"
+          :rules="[
+            (val) => !!val || 'Please confirm your password',
+            (val) => val === password || 'Passwords do not match',
+          ]"
+        />
 
         <div class="full-width">
           <q-btn
@@ -74,18 +87,17 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useQuasar } from 'quasar'
 import { useUsersStore } from '@/stores/users'
-import { useProfileStore } from '@/stores/profile'
 import { notifySuccess } from '../utils/notify'
 
 const router = useRouter()
 const store = useUsersStore()
-const profileStore = useProfileStore()
 const $q = useQuasar()
 
 const fname = ref('')
 const lname = ref('')
 const email = ref('')
 const password = ref('')
+const confirmPassword = ref('')
 const showPassword = ref(false)
 const message = ref('')
 const messageClass = ref('text-positive')
@@ -102,6 +114,12 @@ async function handleSubmit() {
     return
   }
 
+  if (!confirmPassword.value || password.value !== confirmPassword.value) {
+    message.value = 'Please enter matching passwords.'
+    messageClass.value = 'text-negative'
+    return
+  }
+
   submitting.value = true
   const result = await store.registerUser(email.value, password.value, {
     fname: fname.value.trim(),
@@ -109,13 +127,8 @@ async function handleSubmit() {
   })
 
   if (result) {
-    await profileStore.saveProfile(result.user_id, {
-      fname: fname.value.trim(),
-      lname: lname.value.trim(),
-      email: result.email || store.currentUser?.email,
-    })
-    message.value = `User created for ${store.currentUser?.email}`
-    notifySuccess($q, `User created for ${store.currentUser?.email}`)
+    message.value = `User created for ${result.email}. Please log in.`
+    notifySuccess($q, message.value)
     messageClass.value = 'text-positive'
     setTimeout(() => router.push('/login'), 2000)
   } else {

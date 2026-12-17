@@ -15,3 +15,21 @@ export const supabase =
         },
       })
     : null
+
+let registrationClient
+
+export function createRegistrationClient() {
+  if (!supabaseUrl || !supabaseKey) return null
+
+  if (!registrationClient) {
+    registrationClient = createClient(supabaseUrl, supabaseKey, {
+      auth: {
+        storageKey: 'autorepairlog.registration',
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+      },
+    })
+  }
+  return registrationClient
+}

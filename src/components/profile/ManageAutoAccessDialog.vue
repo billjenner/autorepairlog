@@ -7,7 +7,11 @@
     <q-card style="width: 600px; max-width: 90vw">
       <q-card-section class="text-h6">Manage auto access</q-card-section>
       <q-card-section class="q-pt-none">
-        <p>Owners can manage access. Editors can change records; viewers can only view them.</p>
+        <p>
+          Owners can manage access. Editors can change records; viewers can only view them. New
+          accounts receive access after verifying their email and creating a profile. No invitation
+          email is sent.
+        </p>
         <q-banner v-if="error" class="bg-negative text-white q-mb-md" rounded>{{ error }}</q-banner>
         <q-select
           v-model="autoId"
@@ -29,7 +33,9 @@
               label="Account email"
               filled
               dense
-              :rules="[(value) => !!value || 'Enter an email address.']"
+              :rules="[
+                (value) => /^[^\s@]+@[^\s@]+$/.test(value) || 'Enter a valid email address.',
+              ]"
               :disable="saving"
             />
             <q-select
@@ -46,8 +52,11 @@
             </div>
           </q-form>
           <q-list separator>
-            <q-item v-for="item in items" :key="item.profile_id">
-              <q-item-section>{{ item.email }}</q-item-section>
+            <q-item v-for="item in items" :key="item.profile_id ?? item.email">
+              <q-item-section>
+                <q-item-label>{{ item.email }}</q-item-label>
+                <q-item-label v-if="item.profile_id == null" caption>Pending</q-item-label>
+              </q-item-section>
               <q-item-section side>
                 <q-select
                   :model-value="item.access_level"

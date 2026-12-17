@@ -1,5 +1,6 @@
 import { defineStore, acceptHMRUpdate } from 'pinia'
-import { supabase } from '../lib/supabase'
+import { createRegistrationClient, supabase } from '../lib/supabase'
+import { useProfileStore } from './profile'
 import { isConnectionError } from '../utils/connection'
 
 const CURRENT_USER_STORAGE_KEY = 'autorepairlog.currentUser'
@@ -72,26 +73,33 @@ export const useUsersStore = defineStore('Users', {
     async registerUser(email, password, profile = {}) {
       this.error = null
 
-      if (!supabase) {
+      const registrationClient = createRegistrationClient()
+      if (!registrationClient) {
         this.error = 'Supabase client is not configured.'
         return null
       }
 
       const normalizedEmail = normalizeEmail(email)
 
-      const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
-        email: normalizedEmail,
-        password,
-        options: {
-          data: {
-            fname: profile.fname || '',
-            lname: profile.lname || '',
+      let signUpData
+      try {
+        const { data, error } = await registrationClient.auth.signUp({
+          email: normalizedEmail,
+          password,
+          options: {
+            data: {
+              fname: profile.fname || '',
+              lname: profile.lname || '',
+            },
           },
-        },
-      })
-
-      if (signUpError) {
-        this.error = signUpError.message
+        })
+        if (error) {
+          this.error = error.message
+          return null
+        }
+        signUpData = data
+      } catch (error) {
+        this.error = error?.message || 'Unable to complete user registration.'
         return null
       }
 
@@ -114,11 +122,38 @@ export const useUsersStore = defineStore('Users', {
       }
 
       const savedUser = formatAuthUser(authUser)
-      this.users = this.users.filter((user) => user.email !== normalizedEmail)
-      this.users.push(savedUser)
-      this.currentUser = savedUser
-      persistCurrentUser(savedUser)
-      await this.syncLoggedInSession(normalizedEmail, true)
+      const profileStore = useProfileStore()
+      let profileError = null
+      try {
+        const savedProfile = await profileStore.saveProfile(
+          savedUser.user_id,
+          { ...profile, email: savedUser.email || normalizedEmail },
+          { client: registrationClient, updateCurrent: false },
+        )
+        if (!savedProfile) profileError = profileStore.error || 'Unable to save profile.'
+      } catch (error) {
+        profileError = error?.message || 'Unable to save profile.'
+      }
+
+      let signOutError = null
+      try {
+        const { error } = await registrationClient.auth.signOut({ scope: 'local' })
+        if (error) signOutError = error.message
+      } catch (error) {
+        signOutError = error?.message || 'Unable to end temporary session.'
+      }
+
+      if (profileError || signOutError) {
+        this.error = [
+          'Account created.',
+          profileError && `Profile could not be saved: ${profileError}`,
+          signOutError && `Temporary session could not be ended: ${signOutError}`,
+          'Please sign in to continue.',
+        ]
+          .filter(Boolean)
+          .join(' ')
+        return null
+      }
       return savedUser
     },
 

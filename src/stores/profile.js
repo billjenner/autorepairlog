@@ -270,10 +270,10 @@ export const useProfileStore = defineStore('Profile', {
       return profile
     },
 
-    async saveProfile(userId, profile = {}) {
+    async saveProfile(userId, profile = {}, { client = supabase, updateCurrent = true } = {}) {
       this.error = null
 
-      if (!supabase) {
+      if (!client) {
         this.error = 'Supabase client is not configured.'
         return null
       }
@@ -284,7 +284,7 @@ export const useProfileStore = defineStore('Profile', {
       }
 
       const payload = this.buildProfilePayload(userId, profile)
-      const { data, error } = await supabase
+      const { data, error } = await client
         .from('profile')
         .upsert(payload, { onConflict: 'user_id' })
         .select()
@@ -295,9 +295,11 @@ export const useProfileStore = defineStore('Profile', {
         return null
       }
 
-      this.currentProfile = data
-      this.profile = this.profile.filter((item) => item.user_id !== userId)
-      this.profile.unshift(data)
+      if (updateCurrent) {
+        this.currentProfile = data
+        this.profile = this.profile.filter((item) => item.user_id !== userId)
+        this.profile.unshift(data)
+      }
       return data
     },
   },

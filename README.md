@@ -97,7 +97,11 @@ By combining historical records with mileage-based and calendar-based estimates,
   hides Fuel navigation.
 - Owners can use Manage auto access in Profile to grant verified users owner, editor, or viewer
   access per auto. Multiple owners are supported; deleting any owner's profile deletes that auto.
-  Existing reciprocal profile shares are not converted and must be granted again.
+  Apply [the pending-access migration](supabase/migrations/20261217040000_pending_auto_access.sql)
+  with this app version to grant access to an email before its account and profile exist. Access
+  becomes active after email verification and profile creation; no invitation email is sent.
+  Pending owners do not count as existing owners until claimed. Existing reciprocal profile shares
+  are not converted and must be granted again.
 - The access migration replaces profile and vehicle-table policies; review other existing storage policies
   before deployment because permissive policies can override its restrictions. Do not reapply the
   older schema scripts, profile-sharing policies, or owner-sync migration after the access migration.
