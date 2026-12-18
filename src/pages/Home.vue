@@ -15,7 +15,7 @@
     <h5
       style="
         max-width: 720px;
-        width: 60%;
+        width: 75%;
         margin: 32px auto 32px;
         text-align: justify;
         font-size: 1.2rem;
