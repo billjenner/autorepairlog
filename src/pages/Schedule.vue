@@ -121,10 +121,7 @@
               </q-btn>
             </div>
 
-            <div
-              v-if="!hideTemplateTools && !canCreateSchedule"
-              class="text-caption text-negative"
-            >
+            <div v-if="!hideTemplateTools && !canCreateSchedule" class="text-caption text-negative">
               {{ createScheduleMessage }}
             </div>
             <q-form v-if="showForm" @submit.prevent="saveSchedule" class="q-mt-md q-gutter-md">
@@ -337,7 +334,7 @@ const scheduleExpanded = computed({
 })
 
 const columns = [
-  { name: 'auto', label: 'Auto', field: 'auto_id', align: 'left' },
+  { name: 'auto', label: 'Description', field: 'auto_id', align: 'left' },
   {
     name: 'count',
     label: 'Services',
@@ -445,11 +442,9 @@ function editSelectedNotes() {
 }
 
 function autoDescription(schedule) {
-  if (schedule.auto) {
-    return templateAutoLabel(schedule.auto) || '—'
-  }
-  const auto = scheduleStore.templateAutos.find((item) => item.auto_id === schedule.auto_id)
-  return auto ? templateAutoLabel(auto) : '—'
+  const auto =
+    schedule.auto || scheduleStore.templateAutos.find((item) => item.auto_id === schedule.auto_id)
+  return [auto?.make, auto?.model].filter(Boolean).join(' ') || '—'
 }
 
 function formatDate(value) {
