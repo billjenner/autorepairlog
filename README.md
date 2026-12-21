@@ -76,6 +76,7 @@ By combining historical records with mileage-based and calendar-based estimates,
 - Review historical maintenance and upcoming service requirements.
 - Analyze service costs and repair expenses.
 - Export fuel and service records as CSV or PDF when Dashboard is available.
+- Autos with fuel log entries can use Dashboard Costs and Exports without a maintenance schedule.
 
 ### 🔔 Reminders & Notifications
 

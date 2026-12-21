@@ -91,7 +91,7 @@ test('non-admin lists use associated autos and surface RPC failures', async () =
     await orders.loadAutoOptions(options)
     await logs.loadOrderOptions(options)
     const filters = calls.filter((call) => call[0] !== 'rpc')
-    assert.equal(filters.length, 10)
+    assert.equal(filters.length, 12)
     for (const [, field, ids] of filters) {
       assert.equal(field, 'auto_id')
       assert.deepEqual(ids, [26, 2])

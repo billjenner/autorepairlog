@@ -147,7 +147,7 @@ export const useServiceStore = defineStore('Service', {
         return []
       }
 
-      let query = supabase
+      let scheduleQuery = supabase
         .from('schedule')
         .select(
           'schedule_id, auto_id, auto:auto_id!inner(year, make, model, color, is_active), service!inner(service_id, is_active)',
@@ -155,26 +155,39 @@ export const useServiceStore = defineStore('Service', {
         .eq('is_active', true)
         .eq('auto.is_active', true)
         .eq('service.is_active', true)
+      let fuelAutoQuery = supabase
+        .from('auto')
+        .select('auto_id, year, make, model, color, fuel_log!inner()')
+        .eq('is_active', true)
 
       if (!isAdmin) {
         try {
           const ids = await fetchAccessibleAutoIds(supabase, profileId)
           if (!ids.length) return []
-          query = query.in('auto_id', ids)
+          scheduleQuery = scheduleQuery.in('auto_id', ids)
+          fuelAutoQuery = fuelAutoQuery.in('auto_id', ids)
         } catch (error) {
           this.error = error.message
           return null
         }
       }
 
-      const { data, error } = await query
+      const [schedules, fuelAutos] = await Promise.all([scheduleQuery, fuelAutoQuery])
+      const error = schedules.error || fuelAutos.error
 
       if (error) {
         this.error = error.message
         return null
       }
 
-      return data || []
+      const options = schedules.data || []
+      const scheduledAutoIds = new Set(options.map((schedule) => schedule.auto_id))
+      return [
+        ...options,
+        ...(fuelAutos.data || [])
+          .filter((auto) => !scheduledAutoIds.has(auto.auto_id))
+          .map((auto) => ({ schedule_id: null, auto_id: auto.auto_id, auto })),
+      ]
     },
 
     async loadServices() {

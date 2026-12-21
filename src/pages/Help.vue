@@ -64,7 +64,8 @@
                       <p>
                         Manage multiple vehicles, track mileage history and driving trends, and
                         review maintenance status and expenses. Dashboard exports include fuel and
-                        service records in CSV or PDF format.
+                        service records in CSV or PDF format. Autos with fuel log entries can use
+                        Dashboard Costs and Exports without a maintenance schedule.
                       </p>
                     </div>
                     <div class="q-mt-md">

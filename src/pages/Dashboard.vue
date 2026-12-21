@@ -3,13 +3,13 @@
     <div class="row justify-center">
       <div class="col-12">
         <q-select
-          v-model="selectedScheduleId"
+          v-model="selectedOptionId"
           :options="scheduleOptions"
           label="Auto"
           emit-value
           map-options
           bg-color="warning"
-          :class="{ 'selected-auto-schedule': selectedScheduleId != null }"
+          :class="{ 'selected-auto-schedule': selectedOptionId != null }"
           clearable
           filled
           dense
@@ -18,7 +18,9 @@
 
         <div class="row justify-center items-center q-my-md q-gutter-x-xl">
           <q-btn
-            v-if="maintenanceTracking"
+            v-if="
+              maintenanceTracking && (!selectedSchedule || selectedSchedule.schedule_id != null)
+            "
             flat
             :color="activeSection === 'reminders' ? 'white' : 'accent'"
             label="Reminders"
@@ -60,7 +62,11 @@
         />
 
         <RemindersCharts
-          v-if="maintenanceTracking && activeSection === 'reminders' && selectedSchedule"
+          v-if="
+            maintenanceTracking &&
+            activeSection === 'reminders' &&
+            selectedSchedule?.schedule_id != null
+          "
           class="q-pa-md"
           :profile-id="profileStore.currentProfile?.profile_id"
           :auto-id="selectedSchedule.auto_id"
@@ -84,11 +90,13 @@ import { useProfileStore } from '@/stores/profile'
 const serviceStore = useServiceStore()
 const usersStore = useUsersStore()
 const profileStore = useProfileStore()
-const selectedScheduleId = ref(null)
+const selectedOptionId = ref(null)
 const activeSection = ref('reminders')
 const dashboardSchedules = ref([])
+const optionId = (schedule) =>
+  schedule.schedule_id != null ? `schedule:${schedule.schedule_id}` : `auto:${schedule.auto_id}`
 const selectedSchedule = computed(() =>
-  dashboardSchedules.value.find((s) => s.schedule_id === selectedScheduleId.value),
+  dashboardSchedules.value.find((schedule) => optionId(schedule) === selectedOptionId.value),
 )
 
 const currentUserId = computed(() => usersStore.currentUser?.user_id || null)
@@ -100,7 +108,7 @@ const maintenanceTracking = computed(
 const scheduleOptions = computed(() =>
   dashboardSchedules.value.map((schedule) => ({
     label: templateAutoLabel(schedule.auto),
-    value: schedule.schedule_id,
+    value: optionId(schedule),
   })),
 )
 
@@ -136,14 +144,20 @@ watch(
   { immediate: true },
 )
 
+watch(selectedSchedule, (schedule) => {
+  if (schedule && schedule.schedule_id == null && activeSection.value === 'reminders') {
+    activeSection.value = 'costs'
+  }
+})
+
 watch(
   scheduleOptions,
   (options) => {
-    if (selectedScheduleId.value && !options.some((o) => o.value === selectedScheduleId.value)) {
-      selectedScheduleId.value = null
+    if (selectedOptionId.value && !options.some((o) => o.value === selectedOptionId.value)) {
+      selectedOptionId.value = null
     }
-    if (!selectedScheduleId.value && options.length === 1) {
-      selectedScheduleId.value = options[0].value
+    if (!selectedOptionId.value && options.length === 1) {
+      selectedOptionId.value = options[0].value
     }
   },
   { immediate: true },
