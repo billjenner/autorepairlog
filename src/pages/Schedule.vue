@@ -116,6 +116,7 @@
               <q-btn
                 v-if="!hideTemplateTools && !showForm"
                 color="primary"
+                class="q-mb-md"
                 label="Add Service List"
                 :disable="!usersStore.currentUser || !canCreateSchedule"
                 @click="toggleForm"
@@ -154,8 +155,8 @@
                 <q-btn
                   type="submit"
                   color="primary"
-                  class="q-mr-md"
-                  :label="editingScheduleId ? 'Update schedule' : 'Save schedule'"
+                  class="q-mr-md q-mb-md"
+                  :label="editingScheduleId ? 'Update schedule' : 'Save service list schedule'"
                   :loading="scheduleStore.loading"
                   :disable="!editingScheduleId && !canCreateSchedule"
                 />
