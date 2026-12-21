@@ -60,6 +60,7 @@
               bordered
               dense
               no-data-label="No template schedules."
+              @row-click="(_, row) => (selectedTemplateScheduleId = row.schedule_id)"
             >
               <template #body-cell-select="props">
                 <q-td :props="props" auto-width>
