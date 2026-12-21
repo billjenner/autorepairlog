@@ -45,7 +45,7 @@
               Sign in to manage schedules.
             </q-banner>
 
-            <div v-if="!hideTemplateTools" class="text-subtitle1 q-mt-md">Template schedules</div>
+            <div v-if="!hideTemplateTools" class="text-subtitle1 q-mt-md">Service List Options</div>
             <q-table
               v-if="!hideTemplateTools"
               ref="templateTableRef"
@@ -114,7 +114,7 @@
               <q-btn
                 v-if="!hideTemplateTools && !showForm"
                 color="primary"
-                label="Add Schedule"
+                label="Add Service List"
                 :disable="!usersStore.currentUser || !canCreateSchedule"
                 @click="toggleForm"
               >
@@ -296,7 +296,7 @@ const editingScheduleId = ref(null)
 const pendingDeleteSchedule = ref(null)
 const selectedTemplateScheduleId = ref(null)
 const hasSelectedTemplate = computed(() => Boolean(selectedTemplateScheduleId.value))
-const selectTemplateMessage = 'You must select a template schedule to start with.'
+const selectTemplateMessage = 'You must select a service list to start with.'
 const isAdminUser = ref(false)
 const scheduleExpandedOverride = ref(null)
 const scheduleDataLoaded = ref(false)
@@ -622,6 +622,16 @@ async function deleteSchedule() {
   }
 }
 
+watch([() => form.auto_id, scheduleDataLoaded], ([autoId, loaded]) => {
+  if (
+    loaded &&
+    autoId != null &&
+    !scheduleStore.error &&
+    !scheduleStore.schedules.some((schedule) => schedule.auto_id === autoId)
+  ) {
+    scheduleExpandedOverride.value = true
+  }
+})
 watch(currentUserId, load)
 onMounted(load)
 </script>

@@ -2,15 +2,15 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { compileScript, parse } from '@vue/compiler-sfc'
-import { createRenderer, h } from 'vue'
+import { createRenderer, h, nextTick, reactive } from 'vue'
 import { createServer } from 'vite'
 
-test('schedule auto descriptions show make and model, including fallback autos', async () => {
-  globalThis.__scheduleLabelTest = {
+test('schedule descriptions and expansion follow the selected auto', async () => {
+  globalThis.__scheduleLabelTest = reactive({
     schedules: [],
     templateSchedules: [],
     templateAutos: [{ auto_id: 2, year: 2001, make: 'Ford', model: 'Focus', color: 'Red' }],
-  }
+  })
   const mocks = {
     quasar: 'export const useQuasar = () => ({})',
     'vue-router': 'export const useRoute = () => ({ query: {} })',
@@ -89,6 +89,42 @@ test('schedule auto descriptions show make and model, including fallback autos',
       root.children[0].children.map((node) => node.text),
       ['Mazda Protoje', 'Ford Focus', 'Mazda', '—'],
     )
+    const setup = app._instance.setupState
+    globalThis.__scheduleLabelTest.schedules = [{ auto_id: 8 }]
+    setup.scheduleExpanded = false
+    setup.form.auto_id = 7
+    await nextTick()
+    assert.equal(setup.scheduleExpanded, true)
+
+    setup.scheduleExpanded = false
+    setup.form.auto_id = 8
+    await nextTick()
+    assert.equal(setup.scheduleExpanded, false)
+
+    setup.form.auto_id = 9
+    await nextTick()
+    assert.equal(setup.scheduleExpanded, true)
+    setup.scheduleExpanded = false
+    await nextTick()
+    assert.equal(setup.scheduleExpanded, false)
+
+    setup.scheduleDataLoaded = false
+    setup.form.auto_id = 10
+    await nextTick()
+    assert.equal(setup.scheduleExpanded, false)
+    setup.scheduleDataLoaded = true
+    await nextTick()
+    assert.equal(setup.scheduleExpanded, true)
+
+    setup.scheduleExpanded = false
+    setup.form.auto_id = null
+    await nextTick()
+    assert.equal(setup.scheduleExpanded, false)
+
+    globalThis.__scheduleLabelTest.error = 'Unable to load schedules'
+    setup.form.auto_id = 11
+    await nextTick()
+    assert.equal(setup.scheduleExpanded, false)
   } finally {
     app?.unmount()
     await server.close()
