@@ -5,7 +5,7 @@ create table public.schedule (
   is_active boolean not null default true,
   created_date timestamp with time zone not null default now(),
   constraint schedule_pkey primary key (schedule_id),
-  constraint schedule_auto_id_fkey foreign KEY (auto_id) references auto (auto_id)
+  constraint schedule_auto_id_fkey foreign KEY (auto_id) references auto (auto_id) on delete CASCADE
 );
 
 -- Enable Row Level Security

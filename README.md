@@ -64,6 +64,9 @@ By combining historical records with mileage-based and calendar-based estimates,
   log can still be saved without mileage and a warning is shown.
 - Organize maintenance schedules by vehicle.
 - Support manufacturer-specific maintenance recommendations.
+- Apply [the auto-deactivation migration](supabase/migrations/20261217050000_revoke_shared_auto_access_on_deactivate.sql)
+  after the access and pending-access migrations. It installs the function used by Delete Auto,
+  which clears default-auto selections and revokes shared access when an auto is deactivated.
 - Administrators can use Manage Autos in the navigation drawer to manage all autos, including
   inactive records, and permanently delete them after confirmation. Deploy
   [admin-delete-auto.sql](src/sql/admin-delete-auto.sql) after the

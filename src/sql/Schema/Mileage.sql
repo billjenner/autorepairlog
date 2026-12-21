@@ -9,13 +9,9 @@ create table public.mileage (
   is_active boolean not null default true,
   created_date timestamp with time zone not null default now(),
   constraint mileage_pkey primary key (mileage_id),
-  constraint mileage_auto_id_fkey 
-        foreign KEY (auto_id) 
-        references auto (auto_id) 
-        on delete CASCADE,
-  constraint mileage_miles_check 
-        check ((miles >= 0))
-);
+  constraint mileage_auto_id_fkey foreign KEY (auto_id) references auto (auto_id) on delete CASCADE,
+  constraint mileage_miles_check check ((miles >= 0))
+) 
 
 -- ============================================================
 -- INDEXES

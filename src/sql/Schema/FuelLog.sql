@@ -16,8 +16,8 @@ create table public.fuel_log (
   allow_notifications boolean not null default true,
   created_date timestamp with time zone not null default now(),
   constraint fuel_log_pkey primary key (fuel_log_id),
-  constraint fuel_log_auto_id_fkey foreign KEY (auto_id) references auto (auto_id)
-);
+  constraint fuel_log_auto_id_fkey foreign KEY (auto_id) references auto (auto_id) on delete CASCADE
+)
 
 -- ============================================================
 -- Enable Row Level Security
