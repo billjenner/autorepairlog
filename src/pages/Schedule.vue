@@ -45,7 +45,9 @@
               Sign in to manage schedules.
             </q-banner>
 
-            <div v-if="!hideTemplateTools" class="text-subtitle1 q-mt-md">Service List Options</div>
+            <div v-if="!hideTemplateTools" class="text-subtitle1 q-mt-md q-ml-md">
+              Service List Options
+            </div>
             <q-table
               v-if="!hideTemplateTools"
               ref="templateTableRef"
