@@ -163,6 +163,7 @@
             </q-form>
 
             <q-table
+              v-if="hasScheduleForSelectedAuto"
               class="q-mt-sm"
               :rows="visibleSchedules"
               :columns="columns"
@@ -223,7 +224,11 @@
               </template>
             </q-table>
 
-            <schedule-services-dialog v-model="servicesDialogOpen" :services="servicesForDialog" />
+            <schedule-services-dialog
+              v-if="hasScheduleForSelectedAuto"
+              v-model="servicesDialogOpen"
+              :services="servicesForDialog"
+            />
             <schedule-last-service-dialog
               v-model="lastServiceDialogOpen"
               :services="newScheduleServices"
@@ -260,7 +265,7 @@
           </q-expansion-item>
         </q-card>
         <schedule-timeline
-          v-if="form.auto_id != null"
+          v-if="hasScheduleForSelectedAuto"
           class="q-mt-lg"
           :profile-id="profileStore.currentProfile?.profile_id || null"
           :refresh-key="scheduleStore.schedules"
@@ -321,10 +326,14 @@ const hideTemplateTools = computed(() => {
   }
   return scheduleStore.schedules.some((schedule) => schedule.auto_id === form.auto_id)
 })
-const visibleSchedules = computed(() =>
+const selectedAutoSchedule = computed(() =>
   form.auto_id
-    ? scheduleStore.schedules.filter((schedule) => schedule.auto_id === form.auto_id)
-    : scheduleStore.schedules,
+    ? scheduleStore.schedules.find((schedule) => schedule.auto_id === form.auto_id) || null
+    : null,
+)
+const hasScheduleForSelectedAuto = computed(() => Boolean(selectedAutoSchedule.value))
+const visibleSchedules = computed(() =>
+  selectedAutoSchedule.value ? [selectedAutoSchedule.value] : [],
 )
 const hasActiveAutoListed = computed(() => scheduleStore.templateAutos.length > 0)
 const scheduleExpanded = computed({
@@ -429,6 +438,15 @@ const newScheduleAutoId = ref(null)
 const servicesForDialog = ref([])
 
 function openServices(schedule) {
+  if (
+    !hasScheduleForSelectedAuto.value ||
+    !schedule ||
+    schedule.schedule_id !== selectedAutoSchedule.value.schedule_id
+  ) {
+    servicesDialogOpen.value = false
+    servicesForDialog.value = []
+    return
+  }
   servicesForDialog.value = schedule.service || []
   servicesDialogOpen.value = true
 }
@@ -632,6 +650,12 @@ watch([() => form.auto_id, scheduleDataLoaded], ([autoId, loaded]) => {
     !scheduleStore.schedules.some((schedule) => schedule.auto_id === autoId)
   ) {
     scheduleExpandedOverride.value = true
+  }
+})
+watch(hasScheduleForSelectedAuto, (hasSchedule) => {
+  if (!hasSchedule) {
+    servicesDialogOpen.value = false
+    servicesForDialog.value = []
   }
 })
 watch(currentUserId, load)

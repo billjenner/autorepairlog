@@ -116,6 +116,33 @@ test('schedule descriptions and expansion follow the selected auto', async () =>
     await nextTick()
     assert.equal(setup.scheduleExpanded, true)
 
+    setup.scheduleStore = globalThis.__scheduleLabelTest
+    setup.form.auto_id = null
+    await nextTick()
+    assert.equal(setup.hasScheduleForSelectedAuto, false)
+    assert.deepEqual(setup.visibleSchedules, [])
+
+    globalThis.__scheduleLabelTest.schedules = [
+      { schedule_id: 41, auto_id: 8, service: [{ count: 1 }] },
+    ]
+    setup.form.auto_id = 8
+    await nextTick()
+    assert.equal(setup.hasScheduleForSelectedAuto, true)
+    assert.deepEqual(setup.visibleSchedules, globalThis.__scheduleLabelTest.schedules)
+
+    setup.openServices({ schedule_id: 99, service: [{ count: 9 }] })
+    assert.equal(setup.servicesDialogOpen, false)
+    assert.deepEqual(setup.servicesForDialog, [])
+
+    setup.openServices(globalThis.__scheduleLabelTest.schedules[0])
+    assert.equal(setup.servicesDialogOpen, true)
+    assert.deepEqual(setup.servicesForDialog, [{ count: 1 }])
+
+    setup.form.auto_id = 9
+    await nextTick()
+    assert.equal(setup.hasScheduleForSelectedAuto, false)
+    assert.equal(setup.servicesDialogOpen, false)
+
     setup.scheduleExpanded = false
     setup.form.auto_id = null
     await nextTick()
