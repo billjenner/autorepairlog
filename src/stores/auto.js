@@ -72,7 +72,7 @@ export const useAutoStore = defineStore('Auto', {
 
         const { data, error } = await supabase
           .from('auto')
-          .select('*')
+          .select('*, schedule(schedule_id, service(count))')
           .in('auto_id', autoIds)
           .eq('is_active', true)
           .order('created_date', { ascending: false })
@@ -187,7 +187,7 @@ export const useAutoStore = defineStore('Auto', {
         this.managedAutos = this.managedAutos.map((item) =>
           item.auto_id === autoId ? { ...item, ...data } : item,
         )
-        this.auto = this.auto.map((item) => (item.auto_id === autoId ? data : item))
+        this.auto = this.auto.map((item) => (item.auto_id === autoId ? { ...item, ...data } : item))
         return data
       } finally {
         this.loading = false
@@ -252,7 +252,7 @@ export const useAutoStore = defineStore('Auto', {
           return null
         }
 
-        this.auto = this.auto.map((item) => (item.auto_id === autoId ? data : item))
+        this.auto = this.auto.map((item) => (item.auto_id === autoId ? { ...item, ...data } : item))
         return data
       } finally {
         this.loading = false
@@ -344,7 +344,7 @@ export const useAutoStore = defineStore('Auto', {
           return null
         }
 
-        this.auto = this.auto.map((item) => (item.auto_id === autoId ? data : item))
+        this.auto = this.auto.map((item) => (item.auto_id === autoId ? { ...item, ...data } : item))
         this.managedAutos = this.managedAutos.map((item) =>
           item.auto_id === autoId ? { ...item, ...data } : item,
         )
@@ -401,7 +401,7 @@ export const useAutoStore = defineStore('Auto', {
           return null
         }
 
-        this.auto = this.auto.map((item) => (item.auto_id === autoId ? data : item))
+        this.auto = this.auto.map((item) => (item.auto_id === autoId ? { ...item, ...data } : item))
         this.managedAutos = this.managedAutos.map((item) =>
           item.auto_id === autoId ? { ...item, ...data } : item,
         )

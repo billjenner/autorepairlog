@@ -48,9 +48,18 @@ function find(node, predicate) {
 
 test('auto editing follows the current profile role', async () => {
   const rows = [
-    { auto_id: 1, make: 'Owner', is_active: true, isTemplate: false },
-    { auto_id: 2, make: 'Editor', is_active: true, isTemplate: false },
-    { auto_id: 3, make: 'Viewer', is_active: true, isTemplate: false },
+    {
+      auto_id: 1, make: 'Owner', is_active: true, isTemplate: false,
+      schedule: [
+        { schedule_id: 1, service: [{ count: 0 }] },
+        { schedule_id: 2, service: [{ count: 1 }] },
+      ],
+    },
+    {
+      auto_id: 2, make: 'Editor', is_active: true, isTemplate: false,
+      schedule: [{ schedule_id: 3, service: [{ count: 0 }] }],
+    },
+    { auto_id: 3, make: 'Viewer', is_active: true, isTemplate: false, schedule: [] },
     { auto_id: 4, make: 'Template', is_active: true, isTemplate: true },
   ]
   let accessError = null
@@ -139,10 +148,12 @@ test('auto editing follows the current profile role', async () => {
           for (const name of ['auto', 'mileage', 'profile', 'users']) {
             if (path.endsWith(`/stores/${name}`)) return `\0mock:@/stores/${name}`
           }
+          if (path.endsWith('/components/AutoServiceDueBadges.vue')) return '\0mock:badges'
           if (path.includes('/components/') && path.endsWith('.vue')) return '\0mock:component'
         },
         load(id) {
           if (id === '\0mock:component') return 'export default { render() { return null } }'
+          if (id === '\0mock:badges') return `import { h } from 'vue'; export default { render() { return h('badges-test') } }`
           if (id.startsWith('\0mock:')) return mocks[id.slice(6)]
           if (id.replaceAll('\\', '/').endsWith('/src/pages/Auto.vue')) {
             const { descriptor } = parse(readFileSync(id, 'utf8'))
@@ -161,9 +172,10 @@ test('auto editing follows the current profile role', async () => {
     function mountApp() {
       const instance = renderer.createApp(Auto, { embedded: true })
       const wrapper = { setup: (_, { slots }) => () => h('div', slots.default?.()) }
-      for (const name of ['q-card', 'q-td', 'q-tr', 'q-banner', 'q-dialog', 'q-card-section', 'q-card-actions']) {
+      for (const name of ['q-card', 'q-td', 'q-banner', 'q-dialog', 'q-card-section', 'q-card-actions']) {
         instance.component(name, wrapper)
       }
+      instance.component('q-tr', { setup: (_, { slots }) => () => h('tr-test', slots.default?.()) })
       for (const name of ['q-input', 'q-file', 'q-radio', 'q-img', 'q-icon', 'q-toggle', 'q-tooltip']) {
         instance.component(name, { render: () => null })
       }
@@ -204,6 +216,13 @@ test('auto editing follows the current profile role', async () => {
     assert.equal(editButton(2).props.disabled, false)
     assert.equal(editButton(3).props.disabled, true)
     assert.equal(editButton(4).props.disabled, true)
+    const tableRow = (id) => find(root, (node) => node.props?.['data-id'] === id)
+    assert.equal(tableRow(1).children.filter((node) => node.type === 'tr-test').length, 2)
+    assert.ok(find(tableRow(1), (node) => node.type === 'badges-test'))
+    assert.equal(tableRow(2).children.filter((node) => node.type === 'tr-test').length, 1)
+    assert.equal(find(tableRow(2), (node) => node.type === 'badges-test'), null)
+    assert.equal(tableRow(3).children.filter((node) => node.type === 'tr-test').length, 1)
+    assert.equal(find(tableRow(3), (node) => node.type === 'badges-test'), null)
 
     editButton(3).props.onClick({ stopPropagation() {} })
     assert.match(stores.auto.error, /do not have permission/i)

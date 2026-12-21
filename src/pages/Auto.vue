@@ -317,6 +317,7 @@
                 </q-td>
               </q-tr>
               <q-tr
+                v-if="props.row.schedule?.some((schedule) => schedule.service?.[0]?.count > 0)"
                 :props="props"
                 no-hover
                 class="cursor-pointer"

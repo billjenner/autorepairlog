@@ -126,6 +126,7 @@ test('admin auto management loads all records, edits details and handles permane
     pages = null
 
     calls.length = 0
+    store.auto = [{ auto_id: 7, make: 'Old', schedule: auto.schedule }]
     response = { data: { auto_id: 7, make: 'New', is_active: true }, error: null }
     await store.updateManagedAuto(7, {
       make: ' New ',
@@ -136,15 +137,17 @@ test('admin auto management loads all records, edits details and handles permane
     assert.equal(store.managedAutos[0].make, 'New')
     assert.equal(store.managedAutos[0].is_active, true)
     assert.deepEqual(store.managedAutos[0].schedule, auto.schedule)
+    assert.deepEqual(store.auto[0].schedule, auto.schedule)
     assert.ok(calls.some((call) => call[0] === 'update' && call[1].is_active === true))
     assert.ok(!calls.some((call) => call[0] === 'eq' && call[1] === 'profile_id'))
 
     calls.length = 0
     await store.updateAuto(7, { make: 'New' })
+    assert.deepEqual(store.auto[0].schedule, auto.schedule)
     assert.ok(calls.some((call) => call[0] === 'eq' && call[1] === 'auto_id' && call[2] === 7))
     assert.ok(!calls.some((call) => call[0] === 'eq' && call[1] === 'profile_id'))
 
-    store.auto = [{ auto_id: 7, photo_url: 'stale-photo' }]
+    store.auto = [{ auto_id: 7, photo_url: 'stale-photo', schedule: auto.schedule }]
     response = { data: { auto_id: 7, photo_url: 'new-photo' }, error: null }
     await store.uploadAutoPhoto(
       99,
@@ -156,8 +159,10 @@ test('admin auto management loads all records, edits details and handles permane
     assert.ok(uploadedPhotos[0].startsWith('99/7/'))
     assert.ok(!calls.some((call) => call[0] === 'eq' && call[1] === 'profile_id'))
     assert.deepEqual(store.managedAutos[0].schedule, auto.schedule)
+    assert.deepEqual(store.auto[0].schedule, auto.schedule)
     response = { data: { auto_id: 7, photo_url: null }, error: null }
     await store.removeAutoPhoto(7, 'new-photo')
+    assert.deepEqual(store.auto[0].schedule, auto.schedule)
     assert.deepEqual(removedPhotos, ['managed-photo', 'new-photo'])
 
     calls.length = 0

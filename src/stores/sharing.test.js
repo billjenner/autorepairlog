@@ -83,6 +83,11 @@ test('non-admin lists use associated autos and surface RPC failures', async () =
     const options = { profileId: 26, isAdmin: false }
     await auto.loadAuto(26)
     assert.equal(auto.error, null)
+    assert.ok(
+      selections.some(
+        ([table, fields]) => table === 'auto' && fields === '*, schedule(schedule_id, service(count))',
+      ),
+    )
     await schedule.loadTemplateAutos(options)
     await schedule.loadSchedules(options)
     await service.loadScheduleOptions(options)
