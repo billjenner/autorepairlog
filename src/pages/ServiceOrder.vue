@@ -209,30 +209,38 @@
                 class="row q-col-gutter-md q-my-md"
               >
                 <div class="col-12 col-sm-6">
-                  <q-input :model-value="log.name" label="Service" readonly filled dense>
-                    <template #append>
-                      <q-btn
-                        flat
-                        round
-                        dense
-                        icon="delete"
-                        color="negative"
-                        aria-label="Remove service"
-                        @click="requestRemoveLog(log)"
-                      />
-                    </template>
-                  </q-input>
-                  <q-select
-                    v-model="log.service_type"
-                    class="q-mt-sm"
-                    style="max-width: 40px"
-                    :options="['I', 'R', 'S']"
-                    label="T"
-                    clearable
-                    filled
-                    dense
-                    @update:model-value="onExistingLogChange(log, false)"
-                  />
+                  <div class="row no-wrap q-col-gutter-sm">
+                    <q-input
+                      class="col"
+                      :model-value="log.name"
+                      label="Service"
+                      readonly
+                      filled
+                      dense
+                    >
+                      <template #append>
+                        <q-btn
+                          flat
+                          round
+                          dense
+                          icon="delete"
+                          color="negative"
+                          aria-label="Remove service"
+                          @click="requestRemoveLog(log)"
+                        />
+                      </template>
+                    </q-input>
+                    <q-select
+                      v-model="log.service_type"
+                      class="col-auto"
+                      style="width: 90px"
+                      :options="['I', 'R', 'S']"
+                      label="Type"
+                      filled
+                      dense
+                      @update:model-value="onExistingLogChange(log, false)"
+                    />
+                  </div>
                   <q-toggle v-model="log.showNotes" dense label="Service notes" />
                 </div>
                 <div class="col-12 col-sm-2">
@@ -1194,7 +1202,9 @@ async function saveServiceOrderChanges() {
   if (
     editingOrderId.value &&
     (!canEditOrder(
-      serviceOrderStore.serviceOrders.find((item) => item.service_order_id === editingOrderId.value),
+      serviceOrderStore.serviceOrders.find(
+        (item) => item.service_order_id === editingOrderId.value,
+      ),
     ) ||
       !canEditOrder({ auto_id: form.auto_id }))
   ) {
