@@ -13,13 +13,15 @@ function fixture() {
     autos: [{ auto_id: 2, purchase_mileage: 0 }],
     mileage: [{ auto_id: 2 }],
     options: [{ schedule_id: 3 }],
-    schedules: [{ schedule_id: 3, service: [{ last_miles: 0 }] }],
+    schedules: [{ schedule_id: 3, service: [{ service_id: 4, last_miles: 0 }] }],
+    serviceLogs: [],
   }
   const stores = {
     autoStore: { error: null, loadAuto: async () => records.autos },
     mileageStore: { error: null, loadMileage: async () => records.mileage },
     serviceStore: { error: null, loadScheduleOptions: async () => records.options },
     scheduleStore: { error: null, loadSchedules: async () => records.schedules },
+    serviceLogStore: { error: null, loadServiceLogs: async () => records.serviceLogs },
   }
   return { profile, records, stores }
 }
@@ -53,6 +55,10 @@ test('setup is incomplete only when an applicable checklist step needs attention
 
   records.schedules[0].service.push({ last_miles: null, last_date: null })
   assert.equal(await check(), true)
+
+  records.schedules[0].service[1].service_id = 5
+  records.serviceLogs = [{ service_id: 5, service_date: '2026-03-20', service_miles: 242848 }]
+  assert.equal(await check(), false)
 
   records.schedules[0].service[1].is_deferred = true
   assert.equal(await check(), false)

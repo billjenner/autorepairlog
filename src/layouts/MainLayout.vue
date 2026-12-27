@@ -487,6 +487,7 @@ import { useAutoStore } from '@/stores/auto'
 import { useMileageStore } from '@/stores/mileage'
 import { useScheduleStore } from '@/stores/schedule'
 import { useServiceStore } from '@/stores/service'
+import { useServiceLogStore } from '@/stores/serviceLog'
 import OfflineConnectionCard from '@/components/OfflineConnectionCard.vue'
 import { checkLoginBusinessRules } from '@/utils/rules'
 import { getSetupSteps, loadSetupProgress } from '@/utils/gettingStarted'
@@ -825,6 +826,7 @@ watch(
         mileageStore: useMileageStore(setupPinia),
         serviceStore: useServiceStore(setupPinia),
         scheduleStore: useScheduleStore(setupPinia),
+        serviceLogStore: useServiceLogStore(setupPinia),
       })
       if (!isCurrent()) return
 

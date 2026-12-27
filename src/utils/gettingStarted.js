@@ -1,8 +1,8 @@
 function hasValue(service) {
-  const miles = service.last_miles
+  const miles = service.last_miles ?? service.last_log_miles
   return (
     (miles !== null && miles !== undefined && miles !== '' && !Number.isNaN(Number(miles))) ||
-    Boolean(service.last_date)
+    Boolean(service.last_date || service.last_log_date)
   )
 }
 
@@ -16,7 +16,7 @@ function isServiceComplete(service) {
 
 export async function loadSetupProgress(
   profile,
-  { autoStore, mileageStore, serviceStore, scheduleStore },
+  { autoStore, mileageStore, serviceStore, scheduleStore, serviceLogStore },
 ) {
   const autos = await autoStore.loadAuto(profile.profile_id)
   if (autoStore.error) throw new Error(`Unable to load associated autos: ${autoStore.error}`)
@@ -41,20 +41,46 @@ export async function loadSetupProgress(
   }
 
   if (progress.maintenanceEnabled) {
-    const [scheduleOptions, schedules] = await Promise.all([
+    const [scheduleOptions, schedules, serviceLogs] = await Promise.all([
       serviceStore.loadScheduleOptions({ profileId: profile.profile_id }),
       scheduleStore.loadSchedules({ profileId: profile.profile_id }),
+      serviceLogStore.loadServiceLogs(),
     ])
     if (serviceStore.error) throw new Error(`Unable to load schedules: ${serviceStore.error}`)
     if (scheduleStore.error) {
       throw new Error(`Unable to load scheduled services: ${scheduleStore.error}`)
     }
+    if (serviceLogStore.error) {
+      throw new Error(`Unable to load service history: ${serviceLogStore.error}`)
+    }
 
     progress.hasSchedule = scheduleOptions.length > 0
     const scheduleIds = new Set(scheduleOptions.map((schedule) => String(schedule.schedule_id)))
+    const logsByServiceId = new Map()
+    for (const log of serviceLogs || []) {
+      const id = String(log.service_id)
+      const logs = logsByServiceId.get(id) || []
+      logs.push(log)
+      logsByServiceId.set(id, logs)
+    }
     progress.services = schedules
       .filter((schedule) => scheduleIds.has(String(schedule.schedule_id)))
       .flatMap((schedule) => schedule.service || [])
+      .map((service) => {
+        const logs = logsByServiceId.get(String(service.service_id)) || []
+        const loggedMiles = logs
+          .map((log) => Number(log.service_miles))
+          .filter(Number.isFinite)
+        const loggedDates = logs
+          .map((log) => log.service_date)
+          .filter(Boolean)
+          .sort()
+        return {
+          ...service,
+          last_log_miles: loggedMiles.length ? Math.max(...loggedMiles) : null,
+          last_log_date: loggedDates.at(-1) || null,
+        }
+      })
   }
 
   return progress

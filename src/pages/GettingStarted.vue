@@ -135,6 +135,7 @@ import { useMileageStore } from '@/stores/mileage'
 import { useProfileStore } from '@/stores/profile'
 import { useScheduleStore } from '@/stores/schedule'
 import { useServiceStore } from '@/stores/service'
+import { useServiceLogStore } from '@/stores/serviceLog'
 import { useUsersStore } from '@/stores/users'
 import { getSetupSteps, loadSetupProgress } from '@/utils/gettingStarted'
 
@@ -145,6 +146,7 @@ const mileageStore = useMileageStore()
 const profileStore = useProfileStore()
 const scheduleStore = useScheduleStore()
 const serviceStore = useServiceStore()
+const serviceLogStore = useServiceLogStore()
 const usersStore = useUsersStore()
 
 const loading = ref(false)
@@ -226,6 +228,7 @@ async function loadSetup() {
       mileageStore,
       serviceStore,
       scheduleStore,
+      serviceLogStore,
     })
 
     setupLoaded.value = true
