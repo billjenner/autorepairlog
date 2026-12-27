@@ -6,7 +6,12 @@ import { createRenderer, h, nextTick } from 'vue'
 import { createServer } from 'vite'
 
 test('fuel-only autos open costs and exports without schedule reminders', async () => {
-  const profile = { profile_id: 1, user_id: 'user', use_maintenance_tracking: true }
+  const profile = {
+    profile_id: 1,
+    user_id: 'user',
+    use_maintenance_tracking: true,
+    default_auto_id: 1,
+  }
   globalThis.__dashboardTest = {
     profile: { currentProfile: profile, loadCurrentProfile: async () => profile },
     users: { currentUser: { user_id: 'user' } },
@@ -127,6 +132,7 @@ test('fuel-only autos open costs and exports without schedule reminders', async 
       select.props.options.map((option) => option.value),
       ['schedule:7', 'auto:2'],
     )
+    assert.equal(find('reminders').props.scheduleId, 7)
     select.props.select('schedule:7')
     await nextTick()
     assert.equal(find('reminders').props.scheduleId, 7)

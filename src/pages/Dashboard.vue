@@ -123,6 +123,15 @@ async function load() {
       isAdmin: Number(profile?.admin_level) > 0,
       profileId: profile?.profile_id,
     })) || []
+
+  if (!selectedOptionId.value && profile?.default_auto_id != null) {
+    const defaultSchedule = dashboardSchedules.value.find(
+      (schedule) => schedule.auto_id === profile.default_auto_id,
+    )
+    if (defaultSchedule) {
+      selectedOptionId.value = optionId(defaultSchedule)
+    }
+  }
 }
 
 watch(
