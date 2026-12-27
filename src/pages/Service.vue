@@ -315,11 +315,15 @@ const columns = [
   {
     name: 'last_miles',
     label: 'Last Service Miles',
-    field: (row) => row.last_miles ?? predictionFor(row)?.estimated_last_miles ?? null,
+    field: (row) =>
+      row.last_miles ??
+      predictionFor(row)?.last_miles ??
+      predictionFor(row)?.estimated_last_miles ??
+      null,
     format: (value, row) =>
       value === null || value === undefined
         ? '—'
-        : `${row.last_miles == null ? '(est) ' : ''}${Number(value).toLocaleString()}`,
+        : `${isEstimatedLastMiles(row) ? '(est) ' : ''}${Number(value).toLocaleString()}`,
     align: 'right',
     sortable: true,
   },
@@ -331,7 +335,7 @@ const columns = [
     format: (value, row) =>
       value === null
         ? '—'
-        : `${row.last_miles == null ? '(est) ' : ''}${Number(value).toLocaleString()}`,
+        : `${isEstimatedLastMiles(row) ? '(est) ' : ''}${Number(value).toLocaleString()}`,
     align: 'right',
     sortable: true,
   },
@@ -339,8 +343,10 @@ const columns = [
     name: 'last_date',
     label: 'Last Service Date',
     field: (row) =>
-      row.last_date ? String(row.last_date).slice(0, 10) : predictionFor(row)?.estimated_last_date,
-    format: (value, row) => (value ? `${row.last_date ? '' : '(est) '}${value}` : '—'),
+      row.last_date
+        ? String(row.last_date).slice(0, 10)
+        : predictionFor(row)?.last_date || predictionFor(row)?.estimated_last_date,
+    format: (value, row) => (value ? `${isEstimatedLastDate(row) ? '(est) ' : ''}${value}` : '—'),
     align: 'right',
     sortable: true,
   },
@@ -350,7 +356,7 @@ const columns = [
     field: (row) => predictionFor(row)?.next_date ?? null,
     format: (value, row) =>
       value
-        ? `${!row.last_date && predictionFor(row)?.estimated_last_date ? '(est) ' : ''}${value}`
+        ? `${isEstimatedLastDate(row) ? '(est) ' : ''}${value}`
         : '—',
     align: 'right',
     sortable: true,
@@ -382,6 +388,14 @@ const predictions = ref(new Map())
 
 function predictionFor(service) {
   return predictions.value.get(service.service_id)
+}
+
+function isEstimatedLastMiles(service) {
+  return service.last_miles == null && predictionFor(service)?.last_miles == null
+}
+
+function isEstimatedLastDate(service) {
+  return !service.last_date && !predictionFor(service)?.last_date
 }
 
 async function loadPredictions(profileId) {

@@ -23,6 +23,9 @@ test('service log writes preserve, change, and clear the optional service type',
         select() {
           return this
         },
+        then(resolve) {
+          resolve({ data: null, error: null })
+        },
         async single() {
           return { data: { service_log_id: 1, ...writes.at(-1) }, error: null }
         },
@@ -72,6 +75,16 @@ test('service log writes preserve, change, and clear the optional service type',
     assert.equal(writes.at(-1).service_type, null)
     await store.updateServiceLog(1, { service_order_id: 1, name: 'Oil' })
     assert.equal(Object.hasOwn(writes.at(-1), 'service_type'), false)
+
+    await store.syncServiceLogsWithOrder({
+      service_order_id: 1,
+      service_date: '2026-06-26',
+      mileage_at_service: 41410,
+    })
+    assert.deepEqual(writes.at(-1), {
+      service_miles: 41410,
+      service_date: '2026-06-26',
+    })
   } finally {
     await server.close()
     delete globalThis.__serviceLogTypeTestClient

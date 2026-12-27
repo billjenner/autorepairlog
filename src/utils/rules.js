@@ -65,6 +65,23 @@ function nextServiceMiles(lastMiles, intervalMiles) {
   return lastMiles !== null && intervalMiles > 0 ? lastMiles + intervalMiles : null
 }
 
+function latestLogOccurrence(logRows, autoId, serviceId) {
+  let miles = null
+  let date = null
+
+  for (const row of logRows) {
+    if (row.service_order?.auto_id !== autoId || row.service_id !== serviceId) continue
+
+    const logMiles = toNumberOrNull(row.service_miles)
+    if (logMiles !== null && (miles === null || logMiles > miles)) miles = logMiles
+
+    const day = toUtcDay(row.service_date)
+    if (day !== null && (date === null || day > date)) date = day
+  }
+
+  return { miles, date: formatDay(date) }
+}
+
 // Predicts when a service is next due from its last occurrence and the auto's driving rate.
 export function predictServiceOccurrence(service, { latestMiles, milesPerDay, today }) {
   const lastMiles = toNumberOrNull(service.last_miles)
@@ -167,7 +184,7 @@ export async function predictFutureServices(profileId, today = Date.now(), inclu
   if (!autos?.length) return []
 
   const activeAutoIds = autos.map((auto) => auto.auto_id)
-  const [mileageResult, scheduleResult] = await Promise.all([
+  const [mileageResult, scheduleResult, logResult] = await Promise.all([
     supabase
       .from('mileage')
       .select('auto_id, miles, date')
@@ -180,9 +197,15 @@ export async function predictFutureServices(profileId, today = Date.now(), inclu
       )
       .in('auto_id', activeAutoIds)
       .eq('is_active', true),
+    supabase
+      .from('service_log')
+      .select('service_id, service_date, service_miles, service_order!inner(auto_id, is_active)')
+      .in('service_order.auto_id', activeAutoIds)
+      .eq('service_order.is_active', true),
   ])
   if (mileageResult.error) throw mileageResult.error
   if (scheduleResult.error) throw scheduleResult.error
+  if (logResult.error) throw logResult.error
 
   return autos.map((auto) => {
     const rows = (mileageResult.data || []).filter((row) => row.auto_id === auto.auto_id)
@@ -197,12 +220,27 @@ export async function predictFutureServices(profileId, today = Date.now(), inclu
       .flatMap((schedule) => schedule.service || [])
       .filter((service) => service.is_active)
       .map((service) => {
-        const estimatedLastDate = service.last_date
+        const logged = latestLogOccurrence(logResult.data || [], auto.auto_id, service.service_id)
+        const serviceLastMiles = toNumberOrNull(service.last_miles)
+        const serviceLastDay = toUtcDay(service.last_date)
+        const loggedLastDay = toUtcDay(logged.date)
+        const lastMiles =
+          logged.miles !== null && (serviceLastMiles === null || logged.miles > serviceLastMiles)
+            ? logged.miles
+            : serviceLastMiles
+        const lastDate =
+          loggedLastDay !== null && (serviceLastDay === null || loggedLastDay > serviceLastDay)
+            ? logged.date
+            : service.last_date
+              ? String(service.last_date).slice(0, 10)
+              : null
+        const effectiveService = { ...service, last_miles: lastMiles, last_date: lastDate }
+        const estimatedLastDate = lastDate
           ? null
-          : estimateLastServiceDate(service, { auto, mileage: rows })
+          : estimateLastServiceDate(effectiveService, { auto, mileage: rows })
         const estimatedLastMiles =
-          toNumberOrNull(service.last_miles) === null
-            ? estimateLastServiceMiles(service, { auto, mileage: rows })
+          lastMiles === null
+            ? estimateLastServiceMiles(effectiveService, { auto, mileage: rows })
             : null
         return {
           service_id: service.service_id,
@@ -210,8 +248,11 @@ export async function predictFutureServices(profileId, today = Date.now(), inclu
           service_type: service.service_type,
           interval_miles: toNumberOrNull(service.interval_miles),
           interval_months: toNumberOrNull(service.interval_months),
-          last_miles: toNumberOrNull(service.last_miles),
-          last_date: service.last_date ? String(service.last_date).slice(0, 10) : null,
+          last_miles: lastMiles,
+          last_date: lastDate,
+          last_miles_from_log: lastMiles !== serviceLastMiles && logged.miles === lastMiles,
+          last_date_from_log:
+            lastDate !== null && lastDate !== service.last_date && lastDate === logged.date,
           allow_notifications: Boolean(service.allow_notifications),
           is_deferred: Boolean(service.is_deferred),
           estimated_last_date: estimatedLastDate,
@@ -221,7 +262,10 @@ export async function predictFutureServices(profileId, today = Date.now(), inclu
             toNumberOrNull(service.interval_miles),
           ),
           ...predictServiceOccurrence(
-            { ...service, last_date: service.last_date || estimatedLastDate },
+            {
+              ...effectiveService,
+              last_date: lastDate || estimatedLastDate,
+            },
             { latestMiles, milesPerDay, today: todayDay },
           ),
         }

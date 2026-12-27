@@ -7,6 +7,7 @@ test('predictions use month intervals and query the current service columns', as
   const data = {
     auto: [{ auto_id: 1 }],
     mileage: [],
+    service_log: [],
     schedule: [
       {
         auto_id: 1,
@@ -74,6 +75,10 @@ test('predictions use month intervals and query the current service columns', as
     assert.equal(
       selections.schedule,
       'schedule_id, auto_id, service(service_id, name, service_type, interval_miles, interval_months, last_miles, last_date, is_active, allow_notifications, is_deferred)',
+    )
+    assert.equal(
+      selections.service_log,
+      'service_id, service_date, service_miles, service_order!inner(auto_id, is_active)',
     )
     assert.equal(auto.services[0].next_date, '2026-02-28')
     assert.equal(auto.services[0].interval_months, 24)
@@ -178,6 +183,21 @@ test('predictions use month intervals and query the current service columns', as
     assert.equal(recordedMilesAuto.services[0].last_miles, 0)
     assert.equal(recordedMilesAuto.services[0].next_miles, 15000)
     assert.equal(recordedMilesAuto.services[0].estimated_next_miles, null)
+
+    data.schedule[0].service[0].last_miles = null
+    data.schedule[0].service[0].last_date = null
+    data.service_log.push({
+      service_id: 2,
+      service_date: '2026-06-26',
+      service_miles: 43259,
+      service_order: { auto_id: 1 },
+    })
+    const [loggedAuto] = await predictFutureServices(1, Date.UTC(2026, 11, 14))
+    assert.equal(loggedAuto.services[0].last_miles, 43259)
+    assert.equal(loggedAuto.services[0].last_date, '2026-06-26')
+    assert.equal(loggedAuto.services[0].next_miles, 58259)
+    assert.equal(loggedAuto.services[0].next_date, '2027-06-26')
+    data.service_log = []
 
     data.schedule[0].service[0].last_miles = null
     data.schedule[0].service[0].last_date = '2026-12-08'

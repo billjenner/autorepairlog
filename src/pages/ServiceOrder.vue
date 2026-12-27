@@ -1313,6 +1313,14 @@ async function saveServiceOrderChanges() {
     }
   }
 
+  if (!(await serviceLogStore.syncServiceLogsWithOrder(saved))) {
+    $q.notify({
+      color: 'negative',
+      message: `Service order saved, but its service log dates and mileage were not updated: ${serviceLogStore.error}. Retry saving.`,
+    })
+    return
+  }
+
   notifySuccess($q, `Service order ${isEditing ? 'updated' : 'saved'} successfully.`, {
     color: 'positive',
   })

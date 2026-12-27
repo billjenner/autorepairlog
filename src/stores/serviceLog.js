@@ -247,6 +247,47 @@ export const useServiceLogStore = defineStore('ServiceLog', {
       }
     },
 
+    async syncServiceLogsWithOrder(order = {}) {
+      this.error = null
+
+      if (!supabase) {
+        this.error = 'Supabase client is not configured.'
+        return false
+      }
+
+      if (!order.service_order_id) {
+        this.error = 'A service order is required to update its service logs.'
+        return false
+      }
+
+      const mileage = Number(order.mileage_at_service)
+      const payload = {
+        service_miles:
+          order.mileage_at_service !== '' &&
+          order.mileage_at_service !== null &&
+          order.mileage_at_service !== undefined &&
+          Number.isFinite(mileage) &&
+          mileage >= 0
+            ? Math.trunc(mileage)
+            : null,
+        service_date: order.service_date || null,
+      }
+      const { error } = await supabase
+        .from('service_log')
+        .update(payload)
+        .eq('service_order_id', order.service_order_id)
+
+      if (error) {
+        this.error = error.message
+        return false
+      }
+
+      this.serviceLogs = this.serviceLogs.map((log) =>
+        log.service_order_id === order.service_order_id ? { ...log, ...payload } : log,
+      )
+      return true
+    },
+
     // service_log has no is_active column, so deletes are permanent.
     async deleteServiceLog(serviceLogId) {
       this.error = null
