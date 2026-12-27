@@ -1,6 +1,6 @@
 export function serviceCompletion(services) {
   if (!services.length) {
-    return 0
+    return 100
   }
 
   const completed = services.filter(
