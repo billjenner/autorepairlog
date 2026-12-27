@@ -302,7 +302,61 @@ export const useScheduleStore = defineStore('Schedule', {
         this.error = error.message
         return []
       }
-      return data || []
+
+      const services = data || []
+      const serviceIds = services.map((service) => service.service_id).filter(Boolean)
+      if (!serviceIds.length) return services
+
+      const { data: logs, error: logError } = await supabase
+        .from('service_log')
+        .select('service_id, service_date, service_miles, service_order!inner(is_active)')
+        .in('service_id', serviceIds)
+        .eq('service_order.is_active', true)
+
+      if (logError) {
+        this.error = logError.message
+        return []
+      }
+
+      const logsByServiceId = new Map()
+      for (const log of logs || []) {
+        const serviceLogs = logsByServiceId.get(log.service_id) || []
+        serviceLogs.push(log)
+        logsByServiceId.set(log.service_id, serviceLogs)
+      }
+
+      return services.map((service) => {
+        const serviceLogs = logsByServiceId.get(service.service_id) || []
+        const loggedMiles = serviceLogs
+          .map((log) => Number(log.service_miles))
+          .filter(Number.isFinite)
+        const loggedDates = serviceLogs
+          .map((log) => (log.service_date ? String(log.service_date).slice(0, 10) : null))
+          .filter(Boolean)
+          .sort()
+        const storedMiles =
+          service.last_miles !== null &&
+          service.last_miles !== undefined &&
+          service.last_miles !== '' &&
+          Number.isFinite(Number(service.last_miles))
+            ? Number(service.last_miles)
+            : null
+        const loggedLastDate = loggedDates.at(-1) || null
+        const storedLastDate = service.last_date ? String(service.last_date).slice(0, 10) : null
+
+        return {
+          ...service,
+          last_miles:
+            loggedMiles.length &&
+            (storedMiles === null || Math.max(...loggedMiles) > storedMiles)
+              ? Math.max(...loggedMiles)
+              : service.last_miles,
+          last_date:
+            loggedLastDate && (!storedLastDate || loggedLastDate > storedLastDate)
+              ? loggedLastDate
+              : service.last_date,
+        }
+      })
     },
 
     async deleteService(serviceId) {

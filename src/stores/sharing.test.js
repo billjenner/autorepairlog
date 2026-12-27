@@ -7,6 +7,8 @@ test('non-admin lists use associated autos and surface RPC failures', async () =
   const calls = []
   const selections = []
   let rpcError = null
+  let serviceRows = []
+  let serviceLogRows = []
   const client = {
     rpc(name) {
       calls.push(['rpc', name])
@@ -32,7 +34,8 @@ test('non-admin lists use associated autos and surface RPC failures', async () =
           return this
         },
         then(resolve) {
-          resolve({ data: [], count: 0, error: null })
+          const data = table === 'service' ? serviceRows : table === 'service_log' ? serviceLogRows : []
+          resolve({ data, count: 0, error: null })
         },
       }
       return query
@@ -117,7 +120,32 @@ test('non-admin lists use associated autos and surface RPC failures', async () =
     selections.length = 0
     await schedule.loadSchedules({ isAdmin: true })
     await schedule.loadTemplateSchedules({ isAdmin: true })
-    await schedule.loadServices(1)
+    serviceRows = [
+      {
+        service_id: 53,
+        name: 'Batteries',
+        last_miles: null,
+        last_date: null,
+      },
+    ]
+    serviceLogRows = [
+      {
+        service_id: 53,
+        service_miles: 242848,
+        service_date: '2026-03-20T00:00:00Z',
+        service_order: { is_active: true },
+      },
+    ]
+    assert.deepEqual(await schedule.loadServices(1), [
+      {
+        service_id: 53,
+        name: 'Batteries',
+        last_miles: 242848,
+        last_date: '2026-03-20',
+      },
+    ])
+    serviceRows = []
+    serviceLogRows = []
     await schedule.copyServices(1, 2)
     const scheduleSelection =
       '*, auto:auto!inner(isTemplate, is_active, year, make, model, color), ' +
@@ -128,6 +156,10 @@ test('non-admin lists use associated autos and surface RPC failures', async () =
       [
         'service',
         'service_id, name, interval_miles, interval_months, last_date, last_miles, allow_notifications, is_deferred',
+      ],
+      [
+        'service_log',
+        'service_id, service_date, service_miles, service_order!inner(is_active)',
       ],
       [
         'service',
