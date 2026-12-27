@@ -215,8 +215,10 @@ async function load() {
 
     const byService = new Map()
     for (const log of logs || []) {
-      const group = byService.get(log.service_id) || {
-        key: log.service_id,
+      const normalizedName = String(log.name || 'Unnamed service').trim().toLocaleLowerCase()
+      const groupKey = Number(log.service_id) === 0 ? `custom:${normalizedName}` : log.service_id
+      const group = byService.get(groupKey) || {
+        key: groupKey,
         name: log.name,
         logs: [],
         parts: 0,
@@ -227,7 +229,7 @@ async function load() {
       group.parts += cents(log.parts) / 100
       group.labor += cents(log.labor) / 100
       group.total += cents(log.total_cost) / 100
-      byService.set(log.service_id, group)
+      byService.set(groupKey, group)
     }
 
     if (currentRequest !== requestId) return
