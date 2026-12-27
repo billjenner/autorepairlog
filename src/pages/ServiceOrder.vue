@@ -667,6 +667,7 @@ const detailsLogsLoading = ref(false)
 const detailsLogsError = ref('')
 const serviceLogsOrderId = ref(null)
 const serviceLogCounts = ref({})
+const serviceLogSearchValues = ref({})
 const shopNames = ref([])
 const mechanicNames = ref([])
 const shopOptions = ref([])
@@ -694,9 +695,13 @@ let serviceLogCountsRequest = 0
 async function refreshServiceLogCounts() {
   const request = ++serviceLogCountsRequest
   const orderIds = serviceOrderStore.serviceOrders.map((order) => order.service_order_id)
-  const counts = await serviceLogStore.fetchLogCountsForOrders(orderIds)
-  if (request === serviceLogCountsRequest && counts) {
-    serviceLogCounts.value = counts
+  const [counts, searchValues] = await Promise.all([
+    serviceLogStore.fetchLogCountsForOrders(orderIds),
+    serviceLogStore.fetchLogSearchValuesForOrders?.(orderIds) ?? Promise.resolve(null),
+  ])
+  if (request === serviceLogCountsRequest) {
+    if (counts) serviceLogCounts.value = counts
+    if (searchValues) serviceLogSearchValues.value = searchValues
   }
 }
 
@@ -855,6 +860,9 @@ const visibleOrders = computed(() => {
             value !== null &&
             typeof value !== 'object' &&
             String(value).toLowerCase().includes(term),
+        ) ||
+        (serviceLogSearchValues.value[item.service_order_id] || []).some((value) =>
+          value.toLowerCase().includes(term),
         )),
   )
 })
@@ -1200,6 +1208,7 @@ async function load() {
     serviceStore.services = []
     serviceStore.scheduleOptions = []
     serviceLogCounts.value = {}
+    serviceLogSearchValues.value = {}
     return
   }
 

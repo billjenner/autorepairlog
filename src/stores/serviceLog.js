@@ -187,6 +187,48 @@ export const useServiceLogStore = defineStore('ServiceLog', {
       }
     },
 
+    async fetchLogSearchValuesForOrders(serviceOrderIds) {
+      this.error = null
+
+      if (!supabase) {
+        this.error = 'Supabase client is not configured.'
+        return null
+      }
+
+      const orderIds = [...new Set(serviceOrderIds || [])]
+      const values = Object.fromEntries(orderIds.map((id) => [id, []]))
+      if (!orderIds.length) return values
+
+      const pageSize = 1000
+      let offset = 0
+
+      while (true) {
+        const { data, error } = await supabase
+          .from('service_log')
+          .select(
+            'service_order_id, name, description, notes, service_type, parts, labor, total_cost',
+          )
+          .in('service_order_id', orderIds)
+          .range(offset, offset + pageSize - 1)
+
+        if (error) {
+          this.error = error.message
+          return null
+        }
+
+        for (const log of data || []) {
+          values[log.service_order_id].push(
+            [log.name, log.description, log.notes, log.service_type, log.parts, log.labor, log.total_cost]
+              .filter((value) => value !== null && value !== undefined)
+              .join(' '),
+          )
+        }
+
+        if (!data || data.length < pageSize) return values
+        offset += pageSize
+      }
+    },
+
     async createServiceLog(log = {}) {
       this.error = null
       this.loading = true
