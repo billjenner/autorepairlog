@@ -1173,6 +1173,7 @@ async function removeExistingLog(log) {
     existingLogs.value = existingLogs.value.filter(
       (item) => item.service_log_id !== log.service_log_id,
     )
+    recalcServiceOrderTotal()
     await refreshServiceLogCounts()
     return true
   }
@@ -1409,21 +1410,27 @@ async function deleteServiceOrder() {
 watch(
   [serviceEntries, existingLogs],
   ([entries, logs]) => {
-    const selected = entries.filter((entry) => findService(entry.service_id))
-    if (selected.length || logs.length) {
-      const entryCents = selected.reduce(
-        (sum, entry) => sum + Math.round(entryTotal(entry) * 100),
-        0,
-      )
-      const logCents = logs.reduce(
-        (sum, log) => sum + Math.round(Number(log.total_cost || 0) * 100),
-        0,
-      )
-      form.total_cost = (entryCents + logCents) / 100
-    }
+    const selected = entries.filter((entry) => selectedService(entry))
+    if (editingOrderId.value && !dirtyLogIds.size && !selected.length) return
+    recalcServiceOrderTotal(selected, logs)
   },
   { deep: true },
 )
+
+function recalcServiceOrderTotal(
+  selected = serviceEntries.value.filter((entry) => selectedService(entry)),
+  logs = existingLogs.value,
+) {
+  const entryCents = selected.reduce(
+    (sum, entry) => sum + Math.round(entryTotal(entry) * 100),
+    0,
+  )
+  const logCents = logs.reduce(
+    (sum, log) => sum + Math.round(Number(log.total_cost || 0) * 100),
+    0,
+  )
+  form.total_cost = (entryCents + logCents) / 100
+}
 let invoiceUrlRequestId = 0
 watch(
   () => form.invoice_url,
