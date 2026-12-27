@@ -2,7 +2,7 @@
   <div>
     <AutoHeading :auto-id="autoId" @loaded="onAutoLoaded" />
     <q-banner v-if="error" class="bg-negative text-white" rounded>{{ error }}</q-banner>
-    <div v-else-if="!rows.length && !fuelRows.length" class="text-grey-7 q-pa-md">
+    <div v-else-if="!serviceRows.length && !fuelRows.length" class="text-grey-7 q-pa-md">
       {{ loading ? 'Loading…' : 'No fuel or service log entries for this auto.' }}
     </div>
     <div v-else>
@@ -42,7 +42,7 @@
         </q-markup-table>
       </div>
 
-      <div v-if="rows.length">
+      <div v-if="serviceRows.length">
         <div class="text-h5 text-center q-mb-md">Service Log</div>
         <q-markup-table flat bordered dense>
           <thead>
@@ -57,7 +57,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="row in rows" :key="row.service_log_id">
+            <tr v-for="row in serviceRows" :key="row.key">
               <td class="text-left">{{ row.name }}</td>
               <td class="text-left">
                 <a
@@ -71,8 +71,8 @@
               </td>
               <td class="text-left">{{ formatDate(row.service_date) }}</td>
               <td class="text-right">{{ formatNumber(row.service_miles) }}</td>
-              <td class="text-right">{{ formatMoney(row.parts) }}</td>
-              <td class="text-right">{{ formatMoney(row.labor) }}</td>
+              <td class="text-right">{{ row.uncategorized ? '' : formatMoney(row.parts) }}</td>
+              <td class="text-right">{{ row.uncategorized ? '' : formatMoney(row.labor) }}</td>
               <td class="text-right">{{ formatMoney(row.total_cost) }}</td>
             </tr>
           </tbody>
@@ -137,6 +137,8 @@ import AutoHeading from '@/components/AutoHeading.vue'
 import { supabase } from '@/lib/supabase'
 import { useServiceOrderStore } from '@/stores/serviceOrder'
 import { formatMpg, mileageDifference } from '@/utils/fuelMileage'
+import { uncategorizedServiceOrders } from '@/utils/uncategorizedServiceOrders'
+import { fetchAllPages } from '@/utils/fetchAllPages'
 
 const props = defineProps({
   autoId: { type: [Number, String], default: null },
@@ -144,11 +146,16 @@ const props = defineProps({
 
 const serviceOrderStore = useServiceOrderStore()
 const rows = ref([])
+const orders = ref([])
 const fuelRows = ref([])
 const loading = ref(false)
 const autoTitle = ref('')
 const autoVin = ref('')
 const autoPrefix = computed(() => autoTitle.value.replace(/[^A-Za-z0-9]/g, ''))
+const serviceRows = computed(() => [
+  ...rows.value,
+  ...uncategorizedServiceOrders(orders.value, rows.value),
+])
 
 function onAutoLoaded({ title, vin }) {
   autoTitle.value = title
@@ -215,12 +222,12 @@ function fuelExportBody() {
 }
 
 function exportBody() {
-  return rows.value.map((row) => [
+  return serviceRows.value.map((row) => [
     row.name || '',
     formatDate(row.service_date),
     row.service_miles ?? '',
-    Number(row.parts || 0).toFixed(2),
-    Number(row.labor || 0).toFixed(2),
+    row.uncategorized ? '' : Number(row.parts || 0).toFixed(2),
+    row.uncategorized ? '' : Number(row.labor || 0).toFixed(2),
     Number(row.total_cost || 0).toFixed(2),
     row.invoiceUrl ? 'Yes' : 'No',
   ])
@@ -242,9 +249,9 @@ function exportCsv() {
   if (fuelRows.value.length) {
     lines.push('FUEL LOG', fuelExportHead.join(','))
     for (const values of fuelExportBody()) lines.push(values.map(toCsvField).join(','))
-    if (rows.value.length) lines.push('', 'SERVICE LOG')
+    if (serviceRows.value.length) lines.push('', 'SERVICE LOG')
   }
-  if (rows.value.length) {
+  if (serviceRows.value.length) {
     lines.push(exportHead.join(','))
     for (const values of exportBody()) lines.push(values.map(toCsvField).join(','))
   }
@@ -306,13 +313,13 @@ function exportPdf() {
       margin: { left: 14, right: 14 },
     })
     tableStartY = doc.lastAutoTable.finalY + 12
-    if (rows.value.length) {
+    if (serviceRows.value.length) {
       sectionTitle('Service Log', tableStartY)
       tableStartY += 4
     }
   }
 
-  if (rows.value.length) {
+  if (serviceRows.value.length) {
     autoTable(doc, {
       startY: tableStartY,
       head: [exportHead],
@@ -409,6 +416,7 @@ async function load() {
   error.value = ''
   if (!props.autoId) {
     rows.value = []
+    orders.value = []
     fuelRows.value = []
     return
   }
@@ -424,16 +432,30 @@ async function load() {
       .order('date', { ascending: true })
     if (fuelError) throw fuelError
 
-    const { data, error: logError } = await supabase
-      .from('service_log')
-      .select(
-        'service_log_id, service_id, service_date, service_miles, name, notes, parts, labor, total_cost, service_order!inner(service_order_id, auto_id, is_active, invoice_url, notes)',
-      )
-      .eq('service_order.auto_id', props.autoId)
-      .eq('service_order.is_active', true)
-    if (logError) throw logError
+    const [data, orderData] = await Promise.all([
+      fetchAllPages(
+        () =>
+          supabase
+            .from('service_log')
+            .select(
+              'service_log_id, service_id, service_date, service_miles, name, notes, parts, labor, total_cost, service_order!inner(service_order_id, auto_id, is_active, invoice_url, notes)',
+            )
+            .eq('service_order.auto_id', props.autoId)
+            .eq('service_order.is_active', true),
+        'service_log_id',
+      ),
+      fetchAllPages(
+        () =>
+          supabase
+            .from('service_order')
+            .select('service_order_id, service_date, mileage_at_service, total_cost, invoice_url')
+            .eq('auto_id', props.autoId)
+            .eq('is_active', true),
+        'service_order_id',
+      ),
+    ])
 
-    const sorted = (data || []).sort(
+    const sorted = data.sort(
       (a, b) =>
         String(a.name || '').localeCompare(String(b.name || '')) ||
         String(a.service_date || '').localeCompare(String(b.service_date || '')),
@@ -441,7 +463,12 @@ async function load() {
 
     // Resolve each distinct attachment once.
     const urls = new Map()
-    const paths = new Set(sorted.map((log) => log.service_order?.invoice_url).filter(Boolean))
+    const paths = new Set(
+      [
+        ...sorted.map((log) => log.service_order?.invoice_url),
+        ...orderData.map((order) => order.invoice_url),
+      ].filter(Boolean),
+    )
     await Promise.all(
       [...paths].map(async (path) => urls.set(path, await serviceOrderStore.getInvoiceUrl(path))),
     )
@@ -450,12 +477,18 @@ async function load() {
     fuelRows.value = fuelData || []
     rows.value = sorted.map((log) => ({
       ...log,
+      key: `service-log-${log.service_log_id}`,
       invoiceUrl: urls.get(log.service_order?.invoice_url) || '',
+    }))
+    orders.value = orderData.map((order) => ({
+      ...order,
+      invoiceUrl: urls.get(order.invoice_url) || '',
     }))
   } catch (err) {
     if (currentRequest !== requestId) return
     error.value = err.message || 'Unable to load exports.'
     rows.value = []
+    orders.value = []
     fuelRows.value = []
   } finally {
     if (currentRequest === requestId) loading.value = false

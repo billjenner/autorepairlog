@@ -78,17 +78,22 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="log in group.logs" :key="log.service_log_id">
-              <td class="text-left">{{ formatDate(log.service_date) }}</td>
+            <tr v-for="log in group.logs" :key="log.key || log.service_log_id">
+              <td class="text-left">
+                {{ formatDate(log.service_date) }}
+                <div v-if="log.uncategorized" class="text-caption">
+                  Order #{{ log.service_order_id }}
+                </div>
+              </td>
               <td class="text-left">{{ formatNumber(log.service_miles) }}</td>
-              <td class="text-right">{{ formatMoney(log.parts) }}</td>
-              <td class="text-right">{{ formatMoney(log.labor) }}</td>
+              <td class="text-right">{{ log.uncategorized ? '' : formatMoney(log.parts) }}</td>
+              <td class="text-right">{{ log.uncategorized ? '' : formatMoney(log.labor) }}</td>
               <td class="text-right">{{ formatMoney(log.total_cost) }}</td>
             </tr>
             <tr class="text-bold">
               <td colspan="2" class="text-left">Total for {{ group.name }}</td>
-              <td class="text-right">{{ formatMoney(group.parts) }}</td>
-              <td class="text-right">{{ formatMoney(group.labor) }}</td>
+              <td class="text-right">{{ group.uncategorized ? '' : formatMoney(group.parts) }}</td>
+              <td class="text-right">{{ group.uncategorized ? '' : formatMoney(group.labor) }}</td>
               <td class="text-right">{{ formatMoney(group.total) }}</td>
             </tr>
           </tbody>
@@ -108,6 +113,8 @@ import { computed, ref, watch } from 'vue'
 import { supabase } from '@/lib/supabase'
 import AutoHeading from '@/components/AutoHeading.vue'
 import { formatMpg, mileageDifference } from '@/utils/fuelMileage'
+import { fetchAllPages } from '@/utils/fetchAllPages'
+import { uncategorizedServiceOrders } from '@/utils/uncategorizedServiceOrders'
 
 const props = defineProps({
   autoId: { type: [Number, String], default: null },
@@ -175,19 +182,38 @@ async function load() {
       .maybeSingle()
     if (autoError) throw autoError
 
-    let query = supabase
-      .from('service_log')
-      .select(
-        'service_log_id, service_id, service_date, service_miles, name, parts, labor, total_cost, service_order!inner(auto_id, is_active)',
-      )
-      .eq('service_order.auto_id', props.autoId)
-      .eq('service_order.is_active', true)
-      .lte('service_date', new Date().toISOString())
-      .order('service_date', { ascending: true })
-    if (auto?.purchase_date) query = query.gte('service_date', auto.purchase_date)
-
-    const { data: logs, error: logError } = await query
-    if (logError) throw logError
+    const end = new Date().toISOString()
+    const [allLogs, orders] = await Promise.all([
+      fetchAllPages(
+        () =>
+          supabase
+            .from('service_log')
+            .select(
+              'service_log_id, service_id, service_date, service_miles, name, parts, labor, total_cost, service_order!inner(service_order_id, auto_id, is_active)',
+            )
+            .eq('service_order.auto_id', props.autoId)
+            .eq('service_order.is_active', true),
+        'service_log_id',
+      ),
+      fetchAllPages(() => {
+        let query = supabase
+          .from('service_order')
+          .select('service_order_id, service_date, mileage_at_service, total_cost')
+          .eq('auto_id', props.autoId)
+          .eq('is_active', true)
+          .lte('service_date', end)
+        if (auto?.purchase_date) query = query.gte('service_date', auto.purchase_date)
+        return query
+      }, 'service_order_id'),
+    ])
+    const endTime = Date.parse(end)
+    const startTime = auto?.purchase_date ? Date.parse(auto.purchase_date) : -Infinity
+    const logs = allLogs
+      .filter((log) => {
+        const time = log.service_date ? Date.parse(log.service_date) : NaN
+        return time >= startTime && time <= endTime
+      })
+      .sort((a, b) => String(a.service_date).localeCompare(String(b.service_date)))
 
     let fuelQuery = supabase
       .from('fuel_log')
@@ -214,8 +240,10 @@ async function load() {
     }
 
     const byService = new Map()
-    for (const log of logs || []) {
-      const normalizedName = String(log.name || 'Unnamed service').trim().toLocaleLowerCase()
+    for (const log of logs) {
+      const normalizedName = String(log.name || 'Unnamed service')
+        .trim()
+        .toLocaleLowerCase()
       const groupKey = Number(log.service_id) === 0 ? `custom:${normalizedName}` : log.service_id
       const group = byService.get(groupKey) || {
         key: groupKey,
@@ -232,10 +260,22 @@ async function load() {
       byService.set(groupKey, group)
     }
 
+    const uncategorized = uncategorizedServiceOrders(orders, allLogs)
+    const serviceGroups = [...byService.values()].sort((a, b) => a.name.localeCompare(b.name))
+    if (uncategorized.length) {
+      serviceGroups.push({
+        key: 'uncategorized-orders',
+        name: 'Uncategorized',
+        logs: uncategorized,
+        uncategorized: true,
+        total: uncategorized.reduce((sum, log) => sum + cents(log.total_cost), 0) / 100,
+      })
+    }
+
     if (currentRequest !== requestId) return
     purchaseDate.value = auto?.purchase_date || null
     fuel.value = fuelSummary
-    groups.value = [...byService.values()].sort((a, b) => a.name.localeCompare(b.name))
+    groups.value = serviceGroups
   } catch (err) {
     if (currentRequest !== requestId) return
     error.value = err.message || 'Unable to load costs.'
