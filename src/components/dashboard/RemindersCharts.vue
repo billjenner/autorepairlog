@@ -165,7 +165,14 @@ async function load() {
             }),
       )
       .filter(Boolean)
-      .sort((a, b) => a.remainingDays - b.remainingDays || 0)
+      .sort(
+        (a, b) =>
+          Number(Boolean(a.isDeferred)) - Number(Boolean(b.isDeferred)) ||
+          String(a.title || '').localeCompare(String(b.title || ''), undefined, {
+            numeric: true,
+            sensitivity: 'base',
+          }),
+      )
 
     if (currentRequest === requestId) charts.value = next
   } catch (err) {

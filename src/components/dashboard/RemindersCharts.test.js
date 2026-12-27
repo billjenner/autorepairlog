@@ -127,7 +127,7 @@ test('deferred services appear without charts, including when no usage can be ca
     assert.ok(text.some((value) => /^\(\d+%\)$/.test(value)))
     assert.deepEqual(
       nodes.filter((node) => node.type === 'strong').map((node) => node.children[0].text),
-      ['Oil', 'Tires', 'Inspection'],
+      ['Oil', 'Inspection', 'Tires'],
     )
     assert.ok(text.includes('Tires'))
     assert.ok(text.includes('Inspection'))
