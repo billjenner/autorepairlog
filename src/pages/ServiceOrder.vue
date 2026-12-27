@@ -67,7 +67,7 @@
 
           <q-form v-if="showForm" @submit.prevent="saveServiceOrder" class="q-mt-md q-gutter-md">
             <q-card flat bordered class="q-pa-md bg-grey-1">
-              <div class="text-subtitle1 q-mb-sm">
+              <div class="text-subtitle1 q-mb-md">
                 {{ editingOrderId ? 'Edit service order' : 'Service order details' }}
               </div>
               <div class="row q-col-gutter-md"></div>
