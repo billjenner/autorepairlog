@@ -153,8 +153,12 @@ test('deferred services appear without charts, including when no usage can be ca
     ]
     nodes = await render()
     const tireChart = nodes.find((node) => node.type === 'pie-chart')
-    assert.ok(Math.abs(tireChart.chartData.datasets[0].data[0] - (3189 / 48000) * 100) < 1e-10)
-    assert.ok(Math.abs(tireChart.chartData.datasets[0].data[1] - (44811 / 48000) * 100) < 1e-10)
+    assert.equal(tireChart.chartData.datasets[0].data[0], 3189)
+    assert.equal(tireChart.chartData.datasets[0].data[1], 44811)
+    assert.deepEqual(tireChart.chartData.labels, [
+      'Interval Used (3,189 miles)',
+      'Remaining (44,811 miles)',
+    ])
 
     globalThis.__remindersChartsTest.ids = [2]
     globalThis.__remindersChartsTest.services = [

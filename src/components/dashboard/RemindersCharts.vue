@@ -54,6 +54,9 @@ function usage(service, { latestMiles, milesPerDay }) {
   const lastDate = service.last_date || service.estimated_last_date
   const ratios = []
   const remainingDays = []
+  let usedUnits = null
+  let remainingUnits = null
+  let unit = null
 
   // Mileage based: estimated current miles - last service miles / mileage interval.
   if (service.interval_miles > 0 && service.last_miles !== null && lastDate) {
@@ -64,6 +67,9 @@ function usage(service, { latestMiles, milesPerDay }) {
         : calculateCurrentMileage(service.last_miles, lastDate, milesPerDay)
     if (current !== null) {
       const driven = current - service.last_miles
+      usedUnits = Math.max(0, driven)
+      remainingUnits = Math.max(0, service.interval_miles - driven)
+      unit = 'miles'
       ratios.push(driven / service.interval_miles)
       if (milesPerDay > 0) remainingDays.push((service.interval_miles - driven) / milesPerDay)
     }
@@ -75,6 +81,9 @@ function usage(service, { latestMiles, milesPerDay }) {
       const last = Date.parse(`${lastDate}T00:00:00Z`)
       const daysSince = (Date.now() - last) / MS_PER_DAY
       const intervalDays = (intervalMonths * 365.25) / 12
+      usedUnits = Math.max(0, daysSince)
+      remainingUnits = Math.max(0, intervalDays - daysSince)
+      unit = 'days'
       ratios.push(daysSince / intervalDays)
       remainingDays.push(intervalDays - daysSince)
     }
@@ -83,6 +92,9 @@ function usage(service, { latestMiles, milesPerDay }) {
   if (!ratios.length) return null
   return {
     used: Math.max(0, Math.max(...ratios)),
+    usedUnits,
+    remainingUnits,
+    unit,
     remainingDays: remainingDays.length ? Math.min(...remainingDays) : Infinity,
   }
 }
@@ -90,7 +102,7 @@ function usage(service, { latestMiles, milesPerDay }) {
 function buildChart(service, mileage) {
   const usageInfo = usage(service, mileage)
   if (usageInfo === null) return null
-  const { used, remainingDays } = usageInfo
+  const { used, usedUnits, remainingUnits, unit, remainingDays } = usageInfo
   const percent = Math.round(used * 100)
   const color = used >= 1 ? '#f44336' : used >= 0.9 ? '#ff9800' : '#4caf50'
   return {
@@ -99,10 +111,13 @@ function buildChart(service, mileage) {
     title: service.name,
     percent,
     data: {
-      labels: ['Interval Used', 'Remaining'],
+      labels: [
+        `Interval Used (${Math.round(usedUnits).toLocaleString()} ${unit})`,
+        `Remaining (${Math.round(remainingUnits).toLocaleString()} ${unit})`,
+      ],
       datasets: [
         {
-          data: [Math.min(used, 1) * 100, Math.max(0, 1 - used) * 100],
+          data: [usedUnits, remainingUnits],
           backgroundColor: [color, '#E0E0E0'],
           borderWidth: 2,
           borderColor: '#fff',
