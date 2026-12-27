@@ -1,6 +1,6 @@
 create table public.service_log (
   service_log_id bigint generated always as identity not null,
-  service_id bigint not null,
+  service_id bigint null,
   service_order_id bigint not null,
   service_date timestamp with time zone not null default now(),
   service_miles integer not null,

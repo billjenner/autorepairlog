@@ -28,7 +28,11 @@ export const useServiceLogStore = defineStore('ServiceLog', {
 
       return {
         service_order_id: log.service_order_id || null,
-        ...(log.service_id ? { service_id: log.service_id } : {}),
+        ...(log.service_id !== null &&
+        log.service_id !== undefined &&
+        Number(log.service_id) > 0
+          ? { service_id: log.service_id }
+          : {}),
         ...(log.service_type !== undefined ? { service_type: log.service_type || null } : {}),
         ...(log.service_date ? { service_date: log.service_date } : {}),
         ...(log.service_miles !== undefined && log.service_miles !== null

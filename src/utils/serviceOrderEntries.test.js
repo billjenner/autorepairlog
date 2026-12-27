@@ -40,6 +40,18 @@ test('service logs use their own notes instead of the order notes', () => {
     total_cost: 30,
     use_total_cost: true,
   })
+
+  test('custom service logs preserve their entered name and use a sentinel id', () => {
+    const log = buildServiceLogEntry(
+      { service_order_id: 9, service_date: '2026-06-26', mileage_at_service: 41411 },
+      {},
+      { service_id: 0, name: 'Paintless dent repair' },
+      { service_type: 'S', notes: '', parts: 0, labor: 150, total: 150 },
+    )
+
+    assert.equal(log.service_id, 0)
+    assert.equal(log.name, 'Paintless dent repair')
+  })
   assert.equal(buildServiceLogEntry(order, form, service, { ...entry, notes: '' }).notes, '')
   assert.equal(
     buildServiceLogEntry(order, form, service, { ...entry, notes: 'Other' }).notes,

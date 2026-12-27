@@ -76,6 +76,22 @@ test('service log writes preserve, change, and clear the optional service type',
     await store.updateServiceLog(1, { service_order_id: 1, name: 'Oil' })
     assert.equal(Object.hasOwn(writes.at(-1), 'service_type'), false)
 
+    await store.createServiceLog({
+      service_order_id: 1,
+      service_id: 0,
+      name: 'Custom repair',
+      service_miles: 41411,
+    })
+    assert.equal(Object.hasOwn(writes.at(-1), 'service_id'), false)
+
+    await store.updateServiceLog(1, {
+      service_order_id: 1,
+      service_id: null,
+      name: 'Custom repair',
+      service_miles: 41411,
+    })
+    assert.equal(Object.hasOwn(writes.at(-1), 'service_id'), false)
+
     await store.syncServiceLogsWithOrder({
       service_order_id: 1,
       service_date: '2026-06-26',

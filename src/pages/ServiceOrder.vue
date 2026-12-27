@@ -311,7 +311,7 @@
                       class="col"
                       :options="filteredServices(entry)"
                       label="Select a service"
-                      :class="{ 'service-select-highlight': !entry.service_id }"
+                      :class="{ 'service-select-highlight': entry.service_id === null }"
                       option-label="name"
                       option-value="service_id"
                       emit-value
@@ -321,12 +321,13 @@
                       clearable
                       filled
                       dense
+                      @new-value="(value, done) => addCustomService(entry, value, done)"
                       @filter="(value, update) => filterServices(entry, value, update)"
                       @update:model-value="(serviceId) => selectService(entry, serviceId)"
                     >
                       <template #append>
                         <q-btn
-                          v-if="entry.service_id"
+                          v-if="entry.service_id !== null"
                           flat
                           round
                           dense
@@ -347,6 +348,13 @@
                                 <span :class="{ 'bg-yellow-3': part.match }">{{ part.text }}</span>
                               </template>
                             </q-item-label>
+                          </q-item-section>
+                        </q-item>
+                      </template>
+                      <template #no-option>
+                        <q-item clickable @click="addCustomService(entry, entry.search)">
+                          <q-item-section>
+                            <q-item-label>Add "{{ entry.search }}"</q-item-label>
                           </q-item-section>
                         </q-item>
                       </template>
@@ -829,7 +837,7 @@ const servicesForAuto = computed(() => {
 const hasAtLeastOneService = computed(
   () =>
     existingLogs.value.length > 0 ||
-    serviceEntries.value.some((entry) => findService(entry.service_id)),
+    serviceEntries.value.some((entry) => selectedService(entry)),
 )
 const searchText = ref('')
 const visibleOrders = computed(() => {
@@ -891,6 +899,7 @@ function createServiceEntry() {
   return {
     key: nextEntryKey++,
     service_id: null,
+    custom_name: '',
     service_type: 'I',
     search: '',
     parts: 0,
@@ -909,13 +918,32 @@ function findService(serviceId) {
   return servicesForAuto.value.find((item) => item.service_id === serviceId)
 }
 
+function selectedService(entry) {
+  if (entry.service_id === 0) {
+    const name = entry.custom_name?.trim()
+    return name ? { service_id: 0, name } : null
+  }
+  return findService(entry.service_id)
+}
+
 function selectService(entry, serviceId) {
-  const service = serviceId == null ? null : findService(serviceId)
+  const service = serviceId == null ? null : selectedService({ ...entry, service_id: serviceId })
   if (serviceId != null && !service) {
     $q.notify({ type: 'negative', message: 'The selected service is no longer available.' })
     return
   }
   setServiceEntrySelection(entry, service)
+  ensureTrailingEntry()
+}
+
+function addCustomService(entry, value, done) {
+  const name = String(value || '').trim()
+  if (!name) return
+
+  entry.custom_name = name
+  entry.service_id = 0
+  entry.search = ''
+  done?.({ service_id: 0, name }, 'toggle')
   ensureTrailingEntry()
 }
 
@@ -932,11 +960,14 @@ function recalcEntryTotal(entry) {
 
 function filteredServices(entry) {
   const search = entry.search.trim().toLocaleLowerCase()
-  if (!search) {
-    return servicesForAuto.value
-  }
+  const custom =
+    entry.service_id === 0 && entry.custom_name?.trim()
+      ? [{ service_id: 0, name: entry.custom_name.trim() }]
+      : []
+  const available = [...custom, ...servicesForAuto.value]
+  if (!search) return available
 
-  return servicesForAuto.value.filter((service) =>
+  return available.filter((service) =>
     service.name.toLocaleLowerCase().includes(search),
   )
 }
@@ -944,7 +975,7 @@ function filteredServices(entry) {
 // Keeps one empty row at the end so more services can be added.
 function ensureTrailingEntry() {
   const entries = serviceEntries.value
-  if (entries[entries.length - 1]?.service_id) {
+  if (entries[entries.length - 1]?.service_id !== null) {
     entries.push(createServiceEntry())
   }
 }
@@ -973,7 +1004,11 @@ const confirmRemoveOpen = computed({
 })
 
 function requestRemoveEntry(entry) {
-  pendingRemoval.value = { kind: 'entry', target: entry, name: findService(entry.service_id)?.name }
+  pendingRemoval.value = {
+    kind: 'entry',
+    target: entry,
+    name: selectedService(entry)?.name,
+  }
 }
 
 function requestRemoveLog(log) {
@@ -996,7 +1031,7 @@ async function confirmRemoval() {
 
 function removeEntry(entry) {
   serviceEntries.value = serviceEntries.value.filter((item) => item !== entry)
-  if (!serviceEntries.value.length || serviceEntries.value.at(-1).service_id) {
+  if (!serviceEntries.value.length || serviceEntries.value.at(-1).service_id !== null) {
     serviceEntries.value.push(createServiceEntry())
   }
 }
@@ -1324,9 +1359,9 @@ async function saveServiceOrderChanges() {
     dirtyLogIds.delete(log.service_log_id)
   }
   // Each selected service is recorded as a service log entry on the saved order.
-  const selectedEntries = serviceEntries.value.filter((entry) => findService(entry.service_id))
+  const selectedEntries = serviceEntries.value.filter((entry) => selectedService(entry))
   for (const entry of selectedEntries) {
-    const service = findService(entry.service_id)
+    const service = selectedService(entry)
     const log = await serviceLogStore.createServiceLog(
       buildServiceLogEntry(saved, form, service, entry),
     )
