@@ -194,6 +194,16 @@
                     step="1"
                     filled
                     dense
+                    lazy-rules
+                    :rules="[
+                      (value) =>
+                        (value !== '' &&
+                          value !== null &&
+                          value !== undefined &&
+                          Number.isFinite(Number(value)) &&
+                          Number(value) >= 0) ||
+                        'Mileage at service is required.',
+                    ]"
                   />
                 </div>
                 <div class="col-12 col-sm-2">
@@ -787,7 +797,14 @@ const storeError = computed(
     serviceOrderStore.error || serviceStore.error || serviceLogStore.error || mileageStore.error,
 )
 const hasRequiredFields = computed(
-  () => Boolean(selectedAutoId.value) && Boolean(form.shop_name?.trim()),
+  () =>
+    Boolean(selectedAutoId.value) &&
+    Boolean(form.shop_name?.trim()) &&
+    form.mileage_at_service !== '' &&
+    form.mileage_at_service !== null &&
+    form.mileage_at_service !== undefined &&
+    Number.isFinite(Number(form.mileage_at_service)) &&
+    Number(form.mileage_at_service) >= 0,
 )
 const autoOptions = computed(() =>
   serviceOrderStore.autoOptions.map((auto) => ({
