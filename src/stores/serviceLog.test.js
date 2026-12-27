@@ -82,7 +82,7 @@ test('service log writes preserve, change, and clear the optional service type',
       name: 'Custom repair',
       service_miles: 41411,
     })
-    assert.equal(Object.hasOwn(writes.at(-1), 'service_id'), false)
+    assert.equal(writes.at(-1).service_id, 0)
 
     await store.updateServiceLog(1, {
       service_order_id: 1,
