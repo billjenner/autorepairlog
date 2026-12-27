@@ -82,6 +82,23 @@ function latestLogOccurrence(logRows, autoId, serviceId) {
   return { miles, date: formatDay(date) }
 }
 
+async function fetchServiceLogs(autoIds) {
+  const rows = []
+  const pageSize = 1000
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase
+      .from('service_log')
+      .select('service_id, service_date, service_miles, service_order!inner(auto_id, is_active)')
+      .in('service_order.auto_id', autoIds)
+      .eq('service_order.is_active', true)
+      .order('service_log_id')
+      .range(offset, offset + pageSize - 1)
+    if (error) throw error
+    rows.push(...(data || []))
+    if (!data || data.length < pageSize) return rows
+  }
+}
+
 // Predicts when a service is next due from its last occurrence and the auto's driving rate.
 export function predictServiceOccurrence(service, { latestMiles, milesPerDay, today }) {
   const lastMiles = toNumberOrNull(service.last_miles)
@@ -184,7 +201,7 @@ export async function predictFutureServices(profileId, today = Date.now(), inclu
   if (!autos?.length) return []
 
   const activeAutoIds = autos.map((auto) => auto.auto_id)
-  const [mileageResult, scheduleResult, logResult] = await Promise.all([
+  const [mileageResult, scheduleResult, logRows] = await Promise.all([
     supabase
       .from('mileage')
       .select('auto_id, miles, date')
@@ -197,15 +214,10 @@ export async function predictFutureServices(profileId, today = Date.now(), inclu
       )
       .in('auto_id', activeAutoIds)
       .eq('is_active', true),
-    supabase
-      .from('service_log')
-      .select('service_id, service_date, service_miles, service_order!inner(auto_id, is_active)')
-      .in('service_order.auto_id', activeAutoIds)
-      .eq('service_order.is_active', true),
+    fetchServiceLogs(activeAutoIds),
   ])
   if (mileageResult.error) throw mileageResult.error
   if (scheduleResult.error) throw scheduleResult.error
-  if (logResult.error) throw logResult.error
 
   return autos.map((auto) => {
     const rows = (mileageResult.data || []).filter((row) => row.auto_id === auto.auto_id)
@@ -220,7 +232,7 @@ export async function predictFutureServices(profileId, today = Date.now(), inclu
       .flatMap((schedule) => schedule.service || [])
       .filter((service) => service.is_active)
       .map((service) => {
-        const logged = latestLogOccurrence(logResult.data || [], auto.auto_id, service.service_id)
+        const logged = latestLogOccurrence(logRows, auto.auto_id, service.service_id)
         const serviceLastMiles = toNumberOrNull(service.last_miles)
         const serviceLastDay = toUtcDay(service.last_date)
         const loggedLastDay = toUtcDay(logged.date)

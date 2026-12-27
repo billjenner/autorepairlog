@@ -4,6 +4,8 @@ import { createServer } from 'vite'
 
 test('predictions use month intervals and query the current service columns', async () => {
   const selections = {}
+  const logRanges = []
+  let logError = null
   const data = {
     auto: [{ auto_id: 1 }],
     mileage: [],
@@ -29,6 +31,8 @@ test('predictions use month intervals and query the current service columns', as
       return Promise.resolve({ data: [{ auto_id: 1 }], error: null })
     },
     from(table) {
+      let start = 0
+      let end = Infinity
       return {
         select(fields) {
           selections[table] = fields
@@ -40,8 +44,22 @@ test('predictions use month intervals and query the current service columns', as
         eq() {
           return this
         },
+        order(field) {
+          assert.equal(table, 'service_log')
+          assert.equal(field, 'service_log_id')
+          return this
+        },
+        range(from, to) {
+          start = from
+          end = to
+          logRanges.push([from, to])
+          return this
+        },
         then(resolve) {
-          resolve({ data: data[table], error: null })
+          resolve({
+            data: data[table].slice(start, end + 1),
+            error: table === 'service_log' && start > 0 ? logError : null,
+          })
         },
       }
     },
@@ -197,7 +215,57 @@ test('predictions use month intervals and query the current service columns', as
     assert.equal(loggedAuto.services[0].last_date, '2026-06-26')
     assert.equal(loggedAuto.services[0].next_miles, 58259)
     assert.equal(loggedAuto.services[0].next_date, '2027-06-26')
+
+    data.mileage = []
+    data.schedule[0].service[0].last_miles = 40000
+    data.schedule[0].service[0].last_date = '2026-01-01'
+    data.service_log = [
+      ...Array.from({ length: 1000 }, () => ({
+        service_id: 2,
+        service_date: '2025-01-01',
+        service_miles: 10000,
+        service_order: { auto_id: 1 },
+      })),
+      {
+        service_id: 2,
+        service_date: '2026-06-01',
+        service_miles: 60000,
+        service_order: { auto_id: 1 },
+      },
+      {
+        service_id: 2,
+        service_date: '2026-10-01',
+        service_miles: 50000,
+        service_order: { auto_id: 1 },
+      },
+      {
+        service_id: 2,
+        service_date: '2030-01-01',
+        service_miles: 90000,
+        service_order: { auto_id: 2 },
+      },
+      {
+        service_id: 3,
+        service_date: '2030-01-01',
+        service_miles: 90000,
+        service_order: { auto_id: 1 },
+      },
+    ]
+    logRanges.length = 0
+    const [pagedAuto] = await predictFutureServices(1, Date.UTC(2026, 11, 14))
+    assert.deepEqual(logRanges, [
+      [0, 999],
+      [1000, 1999],
+    ])
+    assert.equal(pagedAuto.services[0].last_miles, 60000)
+    assert.equal(pagedAuto.services[0].last_date, '2026-10-01')
+    assert.equal(pagedAuto.services[0].next_miles, 75000)
+    assert.equal(pagedAuto.services[0].next_date, '2027-10-01')
+    logError = new Error('Second page failed')
+    await assert.rejects(predictFutureServices(1), /Second page failed/)
+    logError = null
     data.service_log = []
+    data.mileage = mileage.map((row) => ({ ...row, auto_id: 1 }))
 
     data.schedule[0].service[0].last_miles = null
     data.schedule[0].service[0].last_date = '2026-12-08'
