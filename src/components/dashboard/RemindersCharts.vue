@@ -50,28 +50,33 @@ let requestId = 0
 
 const chartOptions = { responsive: true, maintainAspectRatio: false }
 
-function usage(service, milesPerDay) {
+function usage(service, { latestMiles, milesPerDay }) {
   const lastDate = service.last_date || service.estimated_last_date
   const ratios = []
   const remainingDays = []
 
-  // Date based: days since last service / days in the month interval.
-  const intervalMonths = service.interval_months || 0
-  if (lastDate && intervalMonths > 0) {
-    const last = Date.parse(`${lastDate}T00:00:00Z`)
-    const daysSince = (Date.now() - last) / MS_PER_DAY
-    const intervalDays = (intervalMonths * 365.25) / 12
-    ratios.push(daysSince / intervalDays)
-    remainingDays.push(intervalDays - daysSince)
-  }
-
   // Mileage based: estimated current miles - last service miles / mileage interval.
   if (service.interval_miles > 0 && service.last_miles !== null && lastDate) {
-    const current = calculateCurrentMileage(service.last_miles, lastDate, milesPerDay)
+    const recordedCurrent = Number(latestMiles)
+    const current =
+      Number.isFinite(recordedCurrent) && recordedCurrent >= service.last_miles
+        ? recordedCurrent
+        : calculateCurrentMileage(service.last_miles, lastDate, milesPerDay)
     if (current !== null) {
       const driven = current - service.last_miles
       ratios.push(driven / service.interval_miles)
       if (milesPerDay > 0) remainingDays.push((service.interval_miles - driven) / milesPerDay)
+    }
+  }
+
+  if (!ratios.length) {
+    const intervalMonths = service.interval_months || 0
+    if (lastDate && intervalMonths > 0) {
+      const last = Date.parse(`${lastDate}T00:00:00Z`)
+      const daysSince = (Date.now() - last) / MS_PER_DAY
+      const intervalDays = (intervalMonths * 365.25) / 12
+      ratios.push(daysSince / intervalDays)
+      remainingDays.push(intervalDays - daysSince)
     }
   }
 
@@ -82,8 +87,8 @@ function usage(service, milesPerDay) {
   }
 }
 
-function buildChart(service, milesPerDay) {
-  const usageInfo = usage(service, milesPerDay)
+function buildChart(service, mileage) {
+  const usageInfo = usage(service, mileage)
   if (usageInfo === null) return null
   const { used, remainingDays } = usageInfo
   const percent = Math.round(used * 100)
@@ -139,7 +144,10 @@ async function load() {
               isDeferred: true,
               remainingDays: Infinity,
             }
-          : buildChart(service, auto.miles_per_day),
+          : buildChart(service, {
+              latestMiles: auto.latest_miles,
+              milesPerDay: auto.miles_per_day,
+            }),
       )
       .filter(Boolean)
       .sort((a, b) => a.remainingDays - b.remainingDays || 0)

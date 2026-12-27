@@ -20,6 +20,7 @@ test('deferred services appear without charts, including when no usage can be ca
   globalThis.__remindersChartsTest = {
     ids: [1, 2, 3],
     services: [active, ...deferred, { ...deferred[0], service_id: 4, name: 'Other schedule' }],
+    latestMiles: null,
   }
   const server = await createServer({
     configFile: false,
@@ -55,14 +56,14 @@ test('deferred services appear without charts, including when no usage can be ca
             } } }`
           }
           if (id === '\0test:@/utils/rules') {
-            return `export const predictFutureServices = async () => [{ auto_id: 10, miles_per_day: null, services: globalThis.__remindersChartsTest.services }]
+            return `export const predictFutureServices = async () => [{ auto_id: 10, latest_miles: globalThis.__remindersChartsTest.latestMiles, miles_per_day: null, services: globalThis.__remindersChartsTest.services }]
               export const calculateCurrentMileage = () => null`
           }
           if (id === '\0test:@/components/AutoHeading.vue') {
             return `export default { render() { return null } }`
           }
           if (id === '\0test:vue-chartjs') {
-            return `import { h } from 'vue'; export const Pie = { render() { return h('pie-chart') } }`
+            return `import { h } from 'vue'; export const Pie = { props: ['data'], render() { return h('pie-chart', { chartData: this.data }) } }`
           }
         },
       },
@@ -79,7 +80,9 @@ test('deferred services appear without charts, including when no usage can be ca
     setElementText: (node, text) => {
       node.children = [{ type: 'text', text }]
     },
-    patchProp: () => {},
+    patchProp: (node, key, old, value) => {
+      node[key] = value
+    },
     insert(node, parent, anchor) {
       node.parent = parent
       const index = anchor ? parent.children.indexOf(anchor) : -1
@@ -135,7 +138,30 @@ test('deferred services appear without charts, including when no usage can be ca
     )
     assert.ok(!text.includes('Other schedule'))
 
+    globalThis.__remindersChartsTest.ids = [5]
+    globalThis.__remindersChartsTest.latestMiles = 44600
+    globalThis.__remindersChartsTest.services = [
+      {
+        service_id: 5,
+        name: 'Tire replacement',
+        interval_miles: 48000,
+        interval_months: 24,
+        last_miles: 41411,
+        last_date: '2026-06-26',
+        is_deferred: false,
+      },
+    ]
+    nodes = await render()
+    const tireChart = nodes.find((node) => node.type === 'pie-chart')
+    assert.ok(Math.abs(tireChart.chartData.datasets[0].data[0] - (3189 / 48000) * 100) < 1e-10)
+    assert.ok(Math.abs(tireChart.chartData.datasets[0].data[1] - (44811 / 48000) * 100) < 1e-10)
+
     globalThis.__remindersChartsTest.ids = [2]
+    globalThis.__remindersChartsTest.services = [
+      active,
+      ...deferred,
+      { ...deferred[0], service_id: 4, name: 'Other schedule' },
+    ]
     nodes = await render()
     text = nodes.filter((node) => node.type === 'text').map((node) => node.text.trim())
     assert.equal(nodes.filter((node) => node.type === 'pie-chart').length, 0)
