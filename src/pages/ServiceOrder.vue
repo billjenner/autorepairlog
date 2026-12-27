@@ -354,7 +354,7 @@
                     <q-select
                       v-model="entry.service_type"
                       class="col-auto"
-                      style="width: 70px"
+                      style="width: 90px"
                       :options="['I', 'R', 'S']"
                       label="Type"
                       filled
