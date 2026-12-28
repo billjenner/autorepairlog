@@ -38,6 +38,10 @@ By combining historical records with mileage-based and calendar-based estimates,
 - Estimate upcoming maintenance based on mileage accumulation.
 - Predict service dates using mileage and calendar-based intervals.
 - Identify overdue, upcoming, and completed maintenance.
+- Open a nonempty vehicle service badge to see due-service details and matching service history
+  from active orders for that vehicle. History matches service names exactly.
+- Other screens can reuse `AutoServiceDueDialog` with `v-model`, `auto-id`, `label`, and a
+  `services` array of predicted services (including `service_id` and `name`).
 - Configure mileage-based and time-based service intervals.
 - Manage reusable maintenance schedule templates.
 

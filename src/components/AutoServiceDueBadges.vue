@@ -5,41 +5,27 @@
       :key="bucket.key"
       :color="bucket.color"
       :text-color="bucket.textColor"
-      class="q-pa-sm q-mx-md q-mt-sm q-mb-md cursor-pointer"
+      class="q-pa-sm q-mx-md q-mt-sm q-mb-md"
+      :class="{ 'cursor-pointer': bucket.count }"
+      :tabindex="bucket.count ? 0 : undefined"
+      :role="bucket.count ? 'button' : undefined"
       :label="`${bucket.label} (${bucket.count})`"
       @click="openBucket(bucket)"
+      @keydown.enter.prevent="openBucket(bucket)"
+      @keydown.space.prevent="openBucket(bucket)"
     />
-    <q-dialog v-model="dialogOpen">
-      <q-card style="min-width: 380px">
-        <q-card-section class="text-h6">
-          {{ activeBucket?.label }} ({{ activeBucket?.services.length }})
-        </q-card-section>
-        <q-list separator>
-          <q-item v-for="service in activeBucket?.services" :key="service.service_id">
-            <q-item-section>
-              <q-item-label>{{ service.name }}</q-item-label>
-              <q-item-label caption>
-                Due {{ String(service.next_date).slice(0, 10) }}
-                <template v-if="service.next_miles != null">
-                  · {{ Number(service.next_miles).toLocaleString() }} mi
-                </template>
-              </q-item-label>
-            </q-item-section>
-          </q-item>
-          <q-item v-if="!activeBucket?.services.length">
-            <q-item-section class="text-grey">No services.</q-item-section>
-          </q-item>
-        </q-list>
-        <q-card-actions align="right">
-          <q-btn flat label="Close" color="primary" v-close-popup />
-        </q-card-actions>
-      </q-card>
-    </q-dialog>
+    <AutoServiceDueDialog
+      v-model="dialogOpen"
+      :auto-id="autoId"
+      :label="activeBucket?.label || ''"
+      :services="activeBucket?.services || []"
+    />
   </div>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import AutoServiceDueDialog from '@/components/AutoServiceDueDialog.vue'
 import { predictFutureServices } from '@/utils/rules'
 
 const props = defineProps({
@@ -68,6 +54,7 @@ const buckets = computed(() =>
 const activeBucket = computed(() => buckets.value.find((b) => b.key === activeKey.value))
 
 function openBucket(bucket) {
+  if (!bucket.count) return
   activeKey.value = bucket.key
   dialogOpen.value = true
 }
@@ -101,5 +88,13 @@ async function load() {
   if (currentRequest === requestId) groups.value = next
 }
 
-watch(() => [props.profileId, props.autoId], load, { immediate: true })
+watch(
+  () => [props.profileId, props.autoId],
+  () => {
+    dialogOpen.value = false
+    groups.value = emptyGroups()
+    load()
+  },
+  { immediate: true },
+)
 </script>
