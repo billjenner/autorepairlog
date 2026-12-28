@@ -35,10 +35,16 @@
               'text-italic': descending,
               'timeline-estimated-row': row.key.startsWith('service-'),
             }"
+            class="cursor-pointer"
+            @click="openService(row)"
           >
             <td class="text-left service-date">{{ row.date || '—' }}</td>
             <td class="text-right service-miles">{{ formatNumber(row.miles) }}</td>
-            <td class="text-left">{{ row.name }}</td>
+            <td class="text-left">
+              <button type="button" class="timeline-service-button" @click.stop="openService(row)">
+                {{ row.name }}
+              </button>
+            </td>
             <td class="text-left compact-column">{{ row.service_type || '—' }}</td>
             <td class="text-right compact-column">{{ formatNumber(row.interval_miles) }}</td>
             <td class="text-right compact-column">{{ formatNumber(row.interval_months) }}</td>
@@ -61,10 +67,16 @@
               'text-italic': !descending,
               'timeline-estimated-row': row.key.startsWith('service-'),
             }"
+            class="cursor-pointer"
+            @click="openService(row)"
           >
             <td class="text-left service-date">{{ row.date || '—' }}</td>
             <td class="text-right service-miles">{{ formatNumber(row.miles) }}</td>
-            <td class="text-left">{{ row.name }}</td>
+            <td class="text-left">
+              <button type="button" class="timeline-service-button" @click.stop="openService(row)">
+                {{ row.name }}
+              </button>
+            </td>
             <td class="text-left compact-column">{{ row.service_type || '—' }}</td>
             <td class="text-right compact-column">{{ formatNumber(row.interval_miles) }}</td>
             <td class="text-right compact-column">{{ formatNumber(row.interval_months) }}</td>
@@ -76,11 +88,20 @@
         </template>
       </tbody>
     </q-markup-table>
+    <AutoServiceDueDialog
+      v-if="selectedService"
+      :model-value="true"
+      :auto-id="selectedService.autoId"
+      label="Service details"
+      :services="selectedService.services"
+      @update:model-value="!$event && (selectedService = null)"
+    />
   </div>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import AutoServiceDueDialog from '@/components/AutoServiceDueDialog.vue'
 import { supabase } from '@/lib/supabase'
 import { predictFutureServices } from '@/utils/rules'
 
@@ -94,6 +115,7 @@ const logRows = ref([])
 const upcomingRows = ref([])
 const loading = ref(false)
 const descending = ref(true)
+const selectedService = ref(null)
 
 // Rows with no date always sort last; a descending sort also puts predictions above history.
 function sortRows(rows) {
@@ -150,9 +172,14 @@ function formatCost(value) {
     : Number(value).toLocaleString(undefined, { style: 'currency', currency: 'USD' })
 }
 
+function openService(row) {
+  selectedService.value = { autoId: row.autoId, services: [row.service] }
+}
+
 async function load() {
   const currentRequest = ++requestId
   error.value = ''
+  selectedService.value = null
 
   if (!props.profileId) {
     logRows.value = []
@@ -163,7 +190,9 @@ async function load() {
   loading.value = true
   try {
     const allAutos = await predictFutureServices(props.profileId, Date.now(), true)
-    const autos = props.autoId ? allAutos.filter((auto) => auto.auto_id === props.autoId) : allAutos
+    const autos = props.autoId
+      ? allAutos.filter((auto) => String(auto.auto_id) === String(props.autoId))
+      : allAutos
     const autoIds = autos.map((auto) => auto.auto_id)
     const intervalsByService = new Map()
     const upcoming = []
@@ -173,6 +202,8 @@ async function load() {
         intervalsByService.set(`${auto.auto_id}:${service.service_id}`, service)
         upcoming.push({
           key: `service-${auto.auto_id}-${service.service_id}`,
+          autoId: auto.auto_id,
+          service,
           date: service.next_date,
           auto: auto.label,
           name: service.name,
@@ -203,6 +234,8 @@ async function load() {
       const service = intervalsByService.get(`${autoId}:${log.service_id}`)
       return {
         key: `log-${log.service_log_id}`,
+        autoId,
+        service: service || { service_id: log.service_id, name: log.name },
         date: log.service_date ? String(log.service_date).slice(0, 10) : null,
         auto: autoLabels.get(autoId) || '',
         name: log.name || service?.name || '',
@@ -246,5 +279,20 @@ watch(() => [props.profileId, props.refreshKey, props.autoId], load, { immediate
   border-top: 2px solid #e0e8eb;
   padding: 1px 1px;
   line-height: 1;
+}
+
+.timeline-service-button {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.timeline-service-button:hover,
+.timeline-service-button:focus-visible {
+  text-decoration: underline;
 }
 </style>
