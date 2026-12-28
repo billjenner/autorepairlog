@@ -79,6 +79,7 @@
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import RemindersCharts from '@/components/dashboard/RemindersCharts.vue'
 import CostsSummary from '@/components/dashboard/CostsSummary.vue'
 import ExportsList from '@/components/dashboard/ExportsList.vue'
@@ -88,10 +89,11 @@ import { useUsersStore } from '@/stores/users'
 import { useProfileStore } from '@/stores/profile'
 
 const serviceStore = useServiceStore()
+const route = useRoute()
 const usersStore = useUsersStore()
 const profileStore = useProfileStore()
 const selectedOptionId = ref(null)
-const activeSection = ref('reminders')
+const activeSection = ref(route.query.section === 'costs' ? 'costs' : 'reminders')
 const dashboardSchedules = ref([])
 const optionId = (schedule) =>
   schedule.schedule_id != null ? `schedule:${schedule.schedule_id}` : `auto:${schedule.auto_id}`
@@ -123,6 +125,18 @@ async function load() {
       isAdmin: Number(profile?.admin_level) > 0,
       profileId: profile?.profile_id,
     })) || []
+
+  if (route.query.section === 'reminders' && profile?.use_maintenance_tracking !== false) {
+    const reminderSchedules = dashboardSchedules.value.filter(
+      (schedule) => schedule.schedule_id != null,
+    )
+    const selected =
+      reminderSchedules.find((schedule) => schedule.auto_id === profile?.default_auto_id) ||
+      reminderSchedules[0]
+    if (selected) {
+      selectedOptionId.value = optionId(selected)
+    }
+  }
 
   if (!selectedOptionId.value && profile?.default_auto_id != null) {
     const defaultSchedule = dashboardSchedules.value.find(

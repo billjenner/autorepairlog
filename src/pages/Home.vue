@@ -42,14 +42,71 @@
 
 <script setup>
 import { ref } from 'vue'
+import { useQuasar } from 'quasar'
 import { useRouter } from 'vue-router'
+import { useProfileStore } from '@/stores/profile'
+import { useServiceStore } from '@/stores/service'
+import { useUsersStore } from '@/stores/users'
+import { deriveNavVisibility } from '@/utils/navAvailability'
 
+const $q = useQuasar()
 const router = useRouter()
+const usersStore = useUsersStore()
+const profileStore = useProfileStore()
+const serviceStore = useServiceStore()
 const routing = ref(false)
 
 async function handleLetsGo() {
   routing.value = true
   try {
+    const userId = usersStore.currentUser?.user_id
+    if (userId) {
+      const profile =
+        profileStore.currentProfile?.user_id === userId
+          ? profileStore.currentProfile
+          : await profileStore.loadCurrentProfile(userId)
+
+      if (!profile && profileStore.error) {
+        console.error('[Home] profile check failed:', profileStore.error)
+        $q.notify({ type: 'negative', message: 'Unable to load your profile.' })
+        return
+      }
+
+      if (profile) {
+        const options = { isAdmin: Number(profile.admin_level) > 0, profileId: profile.profile_id }
+        const schedules = await serviceStore.loadDashboardScheduleOptions(options)
+        if (schedules === null) {
+          console.error('[Home] dashboard availability check failed:', serviceStore.error)
+          $q.notify({ type: 'negative', message: 'Unable to check dashboard availability.' })
+          return
+        }
+
+        if (schedules.length) {
+          const reminders =
+            profile.use_maintenance_tracking !== false &&
+            schedules.some((schedule) => schedule.schedule_id != null)
+          await router.push({
+            path: '/dashboard',
+            query: { section: reminders ? 'reminders' : 'costs' },
+          })
+          return
+        }
+
+        const availability = await serviceStore.loadNavAvailability(options)
+        if (!availability) {
+          console.error('[Home] menu availability check failed:', serviceStore.error)
+          $q.notify({ type: 'negative', message: 'Unable to check menu availability.' })
+          return
+        }
+        if (
+          deriveNavVisibility(availability, true, profile.use_fuel_tracking !== false)['/fuel-log']
+        ) {
+          await router.push('/fuel-log')
+          return
+        }
+      }
+    }
+
     await router.push('/auto')
   } finally {
     routing.value = false

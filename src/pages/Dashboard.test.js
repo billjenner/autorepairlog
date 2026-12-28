@@ -27,9 +27,11 @@ test('fuel-only autos open costs and exports without schedule reminders', async 
     '@/stores/users': 'export const useUsersStore = () => globalThis.__dashboardTest.users',
     '@/stores/profile': 'export const useProfileStore = () => globalThis.__dashboardTest.profile',
     '@/stores/schedule': 'export const templateAutoLabel = auto => auto.make',
+    'vue-router': 'export const useRoute = () => globalThis.__dashboardTest.route || { query: {} }',
   }
   const server = await createServer({
     configFile: false,
+    ssr: { noExternal: ['vue-router'] },
     server: { middlewareMode: true, hmr: false, ws: false },
     optimizeDeps: { noDiscovery: true, include: [] },
     appType: 'custom',
@@ -143,6 +145,7 @@ test('fuel-only autos open costs and exports without schedule reminders', async 
     find('button', 'Exports').props.click()
     await nextTick()
     assert.equal(find('exports').props.autoId, 2)
+
     select.props.select('schedule:7')
     await nextTick()
     find('button', 'Reminders').props.click()
@@ -163,6 +166,29 @@ test('fuel-only autos open costs and exports without schedule reminders', async 
     find('button', 'Exports').props.click()
     await nextTick()
     assert.equal(find('exports').props.autoId, 2)
+
+    app.unmount()
+    globalThis.__dashboardTest.route = { query: { section: 'reminders' } }
+    globalThis.__dashboardTest.profile.currentProfile.default_auto_id = 2
+    globalThis.__dashboardTest.service.loadDashboardScheduleOptions = async () => [
+      { schedule_id: 7, auto_id: 1, auto: { make: 'Scheduled' } },
+      { schedule_id: null, auto_id: 2, auto: { make: 'Fuel only' } },
+    ]
+    app = renderer.createApp(Dashboard)
+    for (const [name, component] of components) app.component(name, component)
+    app.mount(root)
+    await new Promise((resolve) => setImmediate(resolve))
+    await nextTick()
+    assert.equal(find('reminders').props.scheduleId, 7)
+
+    app.unmount()
+    globalThis.__dashboardTest.route = { query: { section: 'costs' } }
+    app = renderer.createApp(Dashboard)
+    for (const [name, component] of components) app.component(name, component)
+    app.mount(root)
+    await new Promise((resolve) => setImmediate(resolve))
+    await nextTick()
+    assert.equal(find('costs').props.autoId, 2)
   } finally {
     app?.unmount()
     await server.close()
