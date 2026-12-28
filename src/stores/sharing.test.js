@@ -167,6 +167,18 @@ test('non-admin lists use associated autos and surface RPC failures', async () =
       ],
     ])
 
+    serviceRows = [
+      { service_id: 53, name: 'Missing', last_miles: null, last_date: null },
+      { service_id: 54, name: 'Zero', last_miles: null, last_date: null },
+    ]
+    serviceLogRows = [
+      { service_id: 53, service_miles: null, service_date: null },
+      { service_id: 54, service_miles: 0, service_date: null },
+    ]
+    const lastServices = await schedule.loadServices(1)
+    assert.equal(lastServices[0].last_miles, null)
+    assert.equal(lastServices[1].last_miles, 0)
+
     calls.length = 0
     rpcError = new Error('RPC failed')
     auto.auto = [{ auto_id: 123 }]

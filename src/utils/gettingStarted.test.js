@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { getSetupSteps, loadSetupProgress } from './gettingStarted.js'
+import { getSetupSteps, isServiceComplete, loadSetupProgress } from './gettingStarted.js'
 
 function fixture() {
   const profile = {
@@ -72,7 +72,10 @@ test('setup progress includes associated records and propagates load errors', as
   records.options.push({ schedule_id: 4 })
   records.schedules.push({ schedule_id: 99, service: [{ last_miles: null }] })
   const progress = await loadSetupProgress(profile, stores)
-  assert.equal(getSetupSteps(progress).every((step) => step.complete), true)
+  assert.equal(
+    getSetupSteps(progress).every((step) => step.complete),
+    true,
+  )
   assert.equal(progress.services.length, 1)
 
   stores.mileageStore.error = 'connection lost'
@@ -81,11 +84,55 @@ test('setup progress includes associated records and propagates load errors', as
 
 test('disclaimer completion comes only from the saved profile acknowledgment', async () => {
   const { profile, stores } = fixture()
-  for (const [value, complete] of [[false, false], [undefined, false], [true, true]]) {
+  for (const [value, complete] of [
+    [false, false],
+    [undefined, false],
+    [true, true],
+  ]) {
     profile.disclaimer_acknowledged = value
     const steps = getSetupSteps(await loadSetupProgress(profile, stores))
     assert.equal(steps[0].id, 0)
     assert.equal(steps[0].complete, complete)
-    assert.equal(steps.slice(1).every((step) => step.complete), true)
+    assert.equal(
+      steps.slice(1).every((step) => step.complete),
+      true,
+    )
   }
+})
+
+test('service attention follows recorded and logged history without treating missing mileage as zero', async () => {
+  const { profile, records, stores } = fixture()
+  records.schedules = [
+    {
+      schedule_id: 3,
+      auto_id: 2,
+      auto: { year: 2020, make: 'Example', model: 'Car' },
+      service: [
+        { service_id: 4, name: 'Missing' },
+        { service_id: 5, name: 'Deferred', is_deferred: true },
+        { service_id: 6, name: 'Zero', last_miles: 0 },
+        { service_id: 7, name: 'Logged', last_miles: '' },
+      ],
+    },
+  ]
+  records.serviceLogs = [
+    { service_id: 4, service_miles: null, service_date: null },
+    { service_id: 7, service_miles: 12, service_date: null },
+  ]
+  const progress = await loadSetupProgress(profile, stores)
+  assert.deepEqual(
+    progress.services
+      .filter((service) => !isServiceComplete(service))
+      .map((service) => service.name),
+    ['Missing'],
+  )
+  assert.equal(progress.services[0].auto_id, 2)
+  assert.equal(progress.services[0].schedule_id, 3)
+  assert.equal(progress.services[0].auto.model, 'Car')
+  assert.equal(getSetupSteps(progress).find((step) => step.id === 6).complete, false)
+  records.schedules[0].service[0].last_date = '2026-01-01'
+  assert.equal(
+    getSetupSteps(await loadSetupProgress(profile, stores)).find((step) => step.id === 6).complete,
+    true,
+  )
 })

@@ -12,6 +12,7 @@
         <div class="text-h6">Enter last service details</div>
         <div class="text-caption">Percent completed: {{ completion }}%</div>
         <q-linear-progress :value="completion / 100" color="positive" class="q-mt-sm" />
+        <q-banner v-if="error" class="bg-negative text-white q-mt-sm" rounded>{{ error }}</q-banner>
       </q-card-section>
       <q-card-section class="q-pt-none service-dialog-content">
         <div v-if="missingCount" class="text-h5 text-bold text-center q-ma-xl">
@@ -133,6 +134,7 @@ const props = defineProps({
   modelValue: { type: Boolean, default: false },
   services: { type: Array, default: () => [] },
   loading: { type: Boolean, default: false },
+  error: { type: String, default: '' },
 })
 const emit = defineEmits(['update:modelValue', 'save', 'delete'])
 

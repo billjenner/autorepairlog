@@ -1,7 +1,7 @@
 function hasValue(service) {
-  const miles = service.last_miles ?? service.last_log_miles
   return (
-    (miles !== null && miles !== undefined && miles !== '' && !Number.isNaN(Number(miles))) ||
+    hasMileageValue(service.last_miles) ||
+    hasMileageValue(service.last_log_miles) ||
     Boolean(service.last_date || service.last_log_date)
   )
 }
@@ -10,7 +10,7 @@ function hasMileageValue(value) {
   return value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value))
 }
 
-function isServiceComplete(service) {
+export function isServiceComplete(service) {
   return Boolean(service.is_deferred) || hasValue(service)
 }
 
@@ -65,12 +65,20 @@ export async function loadSetupProgress(
     }
     progress.services = schedules
       .filter((schedule) => scheduleIds.has(String(schedule.schedule_id)))
-      .flatMap((schedule) => schedule.service || [])
+      .flatMap((schedule) =>
+        (schedule.service || []).map((service) => ({
+          ...service,
+          schedule_id: schedule.schedule_id,
+          auto_id: schedule.auto_id,
+          auto: schedule.auto,
+        })),
+      )
       .map((service) => {
         const logs = logsByServiceId.get(String(service.service_id)) || []
         const loggedMiles = logs
-          .map((log) => Number(log.service_miles))
-          .filter(Number.isFinite)
+          .map((log) => log.service_miles)
+          .filter(hasMileageValue)
+          .map(Number)
         const loggedDates = logs
           .map((log) => log.service_date)
           .filter(Boolean)
@@ -143,10 +151,8 @@ export function getSetupSteps(progress) {
       {
         id: 6,
         title: 'Complete service history',
-        description:
-          'Enter a last mileage or date for every active scheduled service or defer.',
+        description: 'Enter a last mileage or date for every active scheduled service or defer.',
         complete: progress.services.length > 0 && progress.services.every(isServiceComplete),
-        to: '/schedule',
         action: 'Review Services',
       },
     )

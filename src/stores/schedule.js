@@ -328,6 +328,12 @@ export const useScheduleStore = defineStore('Schedule', {
       return services.map((service) => {
         const serviceLogs = logsByServiceId.get(service.service_id) || []
         const loggedMiles = serviceLogs
+          .filter(
+            (log) =>
+              log.service_miles !== null &&
+              log.service_miles !== undefined &&
+              log.service_miles !== '',
+          )
           .map((log) => Number(log.service_miles))
           .filter(Number.isFinite)
         const loggedDates = serviceLogs
