@@ -12,8 +12,10 @@
         class="col-12 col-sm-4 col-md-2 column items-center"
       >
         <div class="text-caption text-grey-7 text-center q-mb-sm">
-          <strong>{{ chart.title }}</strong
-          ><span v-if="!chart.isDeferred"> ({{ chart.percent }}%)</span>
+          <button type="button" class="chart-title" @click="openService(chart)">
+            <strong>{{ chart.title }}</strong>
+          </button>
+          <span v-if="!chart.isDeferred"> ({{ chart.percent }}%)</span>
         </div>
         <div v-if="chart.isDeferred" class="text-caption text-grey-7 text-center">
           Is deferred - currently this service is not in use.
@@ -23,6 +25,14 @@
         </div>
       </div>
     </div>
+    <AutoServiceDueDialog
+      v-if="selectedService"
+      :model-value="true"
+      :auto-id="selectedService.autoId"
+      label="Service details"
+      :services="selectedService.services"
+      @update:model-value="!$event && (selectedService = null)"
+    />
   </div>
 </template>
 
@@ -32,6 +42,7 @@ import { Pie } from 'vue-chartjs'
 import { ArcElement, Chart as ChartJS, Legend, Tooltip } from 'chart.js'
 import { supabase } from '@/lib/supabase'
 import AutoHeading from '@/components/AutoHeading.vue'
+import AutoServiceDueDialog from '@/components/AutoServiceDueDialog.vue'
 import { calculateCurrentMileage, predictFutureServices } from '@/utils/rules'
 
 ChartJS.register(ArcElement, Tooltip, Legend)
@@ -46,9 +57,14 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000
 const charts = ref([])
 const loading = ref(false)
 const error = ref('')
+const selectedService = ref(null)
 let requestId = 0
 
 const chartOptions = { responsive: true, maintainAspectRatio: false }
+
+function openService(chart) {
+  selectedService.value = { autoId: props.autoId, services: [chart.service] }
+}
 
 function usage(service, { latestMiles, milesPerDay }) {
   const lastDate = service.last_date || service.estimated_last_date
@@ -107,6 +123,7 @@ function buildChart(service, mileage) {
   const color = used >= 1 ? '#f44336' : used >= 0.9 ? '#ff9800' : '#4caf50'
   return {
     service_id: service.service_id,
+    service,
     remainingDays,
     title: service.name,
     percent,
@@ -130,6 +147,7 @@ function buildChart(service, mileage) {
 async function load() {
   const currentRequest = ++requestId
   error.value = ''
+  selectedService.value = null
   if (!props.profileId || !props.autoId || !props.scheduleId) {
     charts.value = []
     return
@@ -155,6 +173,7 @@ async function load() {
         service.is_deferred
           ? {
               service_id: service.service_id,
+              service,
               title: service.name,
               isDeferred: true,
               remainingDays: Infinity,
@@ -186,3 +205,19 @@ async function load() {
 
 watch(() => [props.profileId, props.autoId, props.scheduleId], load, { immediate: true })
 </script>
+
+<style scoped>
+.chart-title {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+.chart-title:hover,
+.chart-title:focus-visible {
+  text-decoration: underline;
+}
+</style>

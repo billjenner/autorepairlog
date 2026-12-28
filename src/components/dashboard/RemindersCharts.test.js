@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { createRenderer, nextTick } from 'vue'
+import { createRenderer, h, nextTick, reactive } from 'vue'
 import { compileScript, parse } from '@vue/compiler-sfc'
 import { createServer } from 'vite'
 
@@ -37,6 +37,7 @@ test('deferred services appear without charts, including when no usage can be ca
               '@/lib/supabase',
               '@/utils/rules',
               '@/components/AutoHeading.vue',
+              '@/components/AutoServiceDueDialog.vue',
               'vue-chartjs',
             ].includes(id)
           ) {
@@ -61,6 +62,17 @@ test('deferred services appear without charts, including when no usage can be ca
           }
           if (id === '\0test:@/components/AutoHeading.vue') {
             return `export default { render() { return null } }`
+          }
+          if (id === '\0test:@/components/AutoServiceDueDialog.vue') {
+            return `import { h } from 'vue'
+              export default {
+                props: ['modelValue', 'autoId', 'services'],
+                emits: ['update:modelValue'],
+                render() { return h('service-dialog', {
+                  autoId: this.autoId, services: this.services,
+                  onClose: () => this.$emit('update:modelValue', false),
+                }) }
+              }`
           }
           if (id === '\0test:vue-chartjs') {
             return `import { h } from 'vue'; export const Pie = { props: ['data'], render() { return h('pie-chart', { chartData: this.data }) } }`
@@ -104,24 +116,52 @@ test('deferred services appear without charts, including when no usage can be ca
     const { default: RemindersCharts } = await server.ssrLoadModule(
       '/src/components/dashboard/RemindersCharts.vue',
     )
-    async function render() {
+    async function render(check) {
       const root = { children: [] }
-      const app = renderer.createApp(RemindersCharts, { profileId: 1, autoId: 10, scheduleId: 20 })
+      const props = reactive({ profileId: 1, autoId: 10, scheduleId: 20 })
+      const app = renderer.createApp({ render: () => h(RemindersCharts, props) })
       app.component('q-banner', { render: () => null })
       app.mount(root)
       await new Promise((resolve) => setImmediate(resolve))
       await nextTick()
-      const nodes = []
-      function visit(node) {
-        nodes.push(node)
-        node.children?.forEach(visit)
+      function getNodes() {
+        const nodes = []
+        function visit(node) {
+          nodes.push(node)
+          node.children?.forEach(visit)
+        }
+        visit(root)
+        return nodes
       }
-      visit(root)
+      const nodes = getNodes()
+      if (check) await check(getNodes, props)
       app.unmount()
       return nodes
     }
 
-    let nodes = await render()
+    let nodes = await render(async (getNodes, props) => {
+      const clickTitle = async (name) => {
+        const title = getNodes().find(
+          (node) => node.type === 'button' && node.children[0]?.children[0]?.text === name,
+        )
+        title.onClick()
+        await nextTick()
+      }
+      await clickTitle('Oil')
+      let dialog = getNodes().find((node) => node.type === 'service-dialog')
+      assert.equal(dialog.autoId, 10)
+      assert.deepEqual(dialog.services, [active])
+      dialog.onClose()
+      await nextTick()
+      assert.equal(getNodes().find((node) => node.type === 'service-dialog'), undefined)
+      await clickTitle('Tires')
+      dialog = getNodes().find((node) => node.type === 'service-dialog')
+      assert.equal(dialog.autoId, 10)
+      assert.deepEqual(dialog.services, [deferred[0]])
+      props.scheduleId = 21
+      await nextTick()
+      assert.equal(getNodes().find((node) => node.type === 'service-dialog'), undefined)
+    })
     let text = nodes.filter((node) => node.type === 'text').map((node) => node.text.trim())
     assert.equal(nodes.filter((node) => node.type === 'pie-chart').length, 1)
     assert.ok(text.some((value) => /^\(\d+%\)$/.test(value)))

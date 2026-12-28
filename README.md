@@ -88,6 +88,7 @@ By combining historical records with mileage-based and calendar-based estimates,
 ### 🔔 Reminders & Notifications
 
 - Review estimated service intervals in Dashboard Reminders.
+- Select a reminder chart title to see service details and matching vehicle service history.
 - Receive in-app notifications for past-due services when maintenance tracking and in-app
   notifications are enabled and the service permits notifications.
 
