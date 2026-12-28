@@ -841,8 +841,7 @@ const servicesForAuto = computed(() => {
 })
 const hasAtLeastOneService = computed(
   () =>
-    existingLogs.value.length > 0 ||
-    serviceEntries.value.some((entry) => selectedService(entry)),
+    existingLogs.value.length > 0 || serviceEntries.value.some((entry) => selectedService(entry)),
 )
 const searchText = ref('')
 const visibleOrders = computed(() => {
@@ -975,9 +974,7 @@ function filteredServices(entry) {
   const available = [...custom, ...servicesForAuto.value]
   if (!search) return available
 
-  return available.filter((service) =>
-    service.name.toLocaleLowerCase().includes(search),
-  )
+  return available.filter((service) => service.name.toLocaleLowerCase().includes(search))
 }
 
 // Keeps one empty row at the end so more services can be added.
@@ -1430,14 +1427,8 @@ function recalcServiceOrderTotal(
   selected = serviceEntries.value.filter((entry) => selectedService(entry)),
   logs = existingLogs.value,
 ) {
-  const entryCents = selected.reduce(
-    (sum, entry) => sum + Math.round(entryTotal(entry) * 100),
-    0,
-  )
-  const logCents = logs.reduce(
-    (sum, log) => sum + Math.round(Number(log.total_cost || 0) * 100),
-    0,
-  )
+  const entryCents = selected.reduce((sum, entry) => sum + Math.round(entryTotal(entry) * 100), 0)
+  const logCents = logs.reduce((sum, log) => sum + Math.round(Number(log.total_cost || 0) * 100), 0)
   form.total_cost = (entryCents + logCents) / 100
 }
 let invoiceUrlRequestId = 0
@@ -1484,7 +1475,7 @@ onMounted(load)
 }
 
 .service-select-highlight :deep(.q-field__control) {
-  outline: 1px solid var(--q-warning);
+  outline: 2px solid var(--q-warning);
   outline-offset: -1px;
 }
 </style>
