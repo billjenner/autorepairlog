@@ -80,7 +80,12 @@ const formatDate = (value) => (value ? String(value).slice(0, 10) : '—')
 const formatMileage = (value) =>
   value === null || value === undefined || value === '' ? '—' : Number(value).toLocaleString()
 const formatMoney = (value) => `$${Number(value || 0).toFixed(2)}`
-const historyFor = (name) => logs.value.filter((log) => log.name === name)
+const historyFor = (name) =>
+  logs.value
+    .filter((log) => log.name === name)
+    .sort((left, right) =>
+      String(right.service_date || '').localeCompare(String(left.service_date || '')),
+    )
 
 watch(
   () => [props.modelValue, props.autoId, props.services],
