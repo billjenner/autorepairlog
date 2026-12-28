@@ -26,7 +26,9 @@
               emit-value
               map-options
               bg-color="warning"
-              :class="{ 'selected-auto-schedule': selectedOrderId != null && selectedOrderId !== ALL_ORDERS }"
+              :class="{
+                'selected-auto-schedule': selectedOrderId != null && selectedOrderId !== ALL_ORDERS,
+              }"
               filled
               dense
               lazy-rules
@@ -172,8 +174,9 @@
             :rows="visibleLogs"
             :columns="columns"
             :loading="serviceLogStore.loading"
-            :pagination="{ rowsPerPage: 25 }"
+            :pagination="{ sortBy: 'service_date', descending: true, rowsPerPage: 25 }"
             :rows-per-page-options="[10, 25, 50, 0]"
+            :sort-method="sortServiceLogs"
             row-key="service_log_id"
             flat
             bordered
@@ -281,6 +284,44 @@ const columns = [
   },
   { name: 'actions', label: '', field: 'service_log_id', align: 'right' },
 ]
+
+const sortPriority = ['service_date', 'mileage_at_service', 'name']
+function sortServiceLogs(rows, sortBy, descending) {
+  const fields = [sortBy, ...sortPriority.filter((field) => field !== sortBy)]
+  const direction = descending ? -1 : 1
+
+  return [...rows].sort((left, right) => {
+    for (const field of fields) {
+      const leftValue =
+        field === 'service_date'
+          ? left.service_order?.service_date
+          : field === 'mileage_at_service'
+            ? left.service_order?.mileage_at_service
+            : left[field]
+      const rightValue =
+        field === 'service_date'
+          ? right.service_order?.service_date
+          : field === 'mileage_at_service'
+            ? right.service_order?.mileage_at_service
+            : right[field]
+      let comparison = 0
+
+      if (leftValue == null || rightValue == null) {
+        comparison = leftValue == null ? (rightValue == null ? 0 : -1) : 1
+      } else if (field === 'mileage_at_service') {
+        comparison = Number(leftValue) - Number(rightValue)
+      } else {
+        comparison = String(leftValue).localeCompare(String(rightValue))
+      }
+
+      if (comparison !== 0) {
+        return comparison * direction
+      }
+    }
+
+    return 0
+  })
+}
 
 const currentUserId = computed(() => usersStore.currentUser?.user_id || null)
 const { canEditAuto, accessError } = useAutoEditAccess(

@@ -512,7 +512,7 @@
             :rows="visibleOrders"
             :columns="columns"
             :loading="serviceOrderStore.loading"
-            :pagination="{ rowsPerPage: 25 }"
+            :pagination="{ sortBy: 'service_date', descending: true, rowsPerPage: 25 }"
             :rows-per-page-options="[10, 25, 50, 0]"
             row-key="service_order_id"
             flat

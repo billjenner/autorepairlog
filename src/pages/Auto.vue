@@ -247,8 +247,9 @@
             :rows="activeAutos"
             :columns="columns"
             :loading="autoStore.loading"
-            :pagination="{ rowsPerPage: 25 }"
+            :pagination="{ sortBy: 'year', descending: true, rowsPerPage: 25 }"
             :rows-per-page-options="[10, 25, 50, 0]"
+            :sort-method="sortAutos"
             row-key="auto_id"
             flat
             bordered
@@ -425,6 +426,33 @@ const columns = [
   { name: 'default', label: 'Default', field: 'auto_id', align: 'center' },
   { name: 'actions', label: '', field: 'auto_id', align: 'right' },
 ]
+
+const sortPriority = ['year', 'make', 'model', 'color']
+function sortAutos(rows, sortBy, descending) {
+  const fields = [sortBy, ...sortPriority.filter((field) => field !== sortBy)]
+
+  return [...rows].sort((left, right) => {
+    for (const field of fields) {
+      const leftValue = left[field]
+      const rightValue = right[field]
+      let comparison = 0
+
+      if (leftValue == null || rightValue == null) {
+        comparison = leftValue == null ? (rightValue == null ? 0 : 1) : -1
+      } else if (field === 'year') {
+        comparison = Number(leftValue) - Number(rightValue)
+      } else {
+        comparison = String(leftValue).localeCompare(String(rightValue))
+      }
+
+      if (comparison !== 0) {
+        return field === sortBy && descending ? -comparison : comparison
+      }
+    }
+
+    return 0
+  })
+}
 
 const currentUserId = computed(() => usersStore.currentUser?.user_id || null)
 const searchText = ref('')
