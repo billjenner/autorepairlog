@@ -8,6 +8,9 @@ import { createServer } from 'vite'
 
 test('nonempty badges open reusable service details with matching vehicle history', async () => {
   const requests = []
+  const now = new Date()
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+  const futureDate = (days) => new Date(today + days * 86400000).toISOString().slice(0, 10)
   globalThis.__dueDialogTest = {
     predict: async () => [
       {
@@ -15,6 +18,10 @@ test('nonempty badges open reusable service details with matching vehicle histor
         services: [
           { service_id: 1, name: 'Oil', next_date: '2000-01-01', next_miles: 10000 },
           { service_id: 2, name: 'Tires', next_date: '2000-01-01' },
+          { service_id: 4, name: 'Deferred overdue', next_date: '2000-01-01', is_deferred: true },
+          { service_id: 5, name: 'Deferred 30', next_date: futureDate(15), is_deferred: true },
+          { service_id: 6, name: 'Deferred 90', next_date: futureDate(60), is_deferred: true },
+          { service_id: 7, name: 'Deferred year', next_date: futureDate(180), is_deferred: true },
         ],
       },
       { auto_id: 2, services: [{ service_id: 3, name: 'Brakes', next_date: '2000-01-01' }] },
@@ -163,6 +170,10 @@ test('nonempty badges open reusable service details with matching vehicle histor
         .join(' ')
     await flush()
     let badges = nodes().filter((node) => node.type === 'badge')
+    assert.deepEqual(
+      badges.map((badge) => badge.label),
+      ['Overdue (2)', '30 days (0)', '90 days (0)', '1 year (0)'],
+    )
     badges[1].onClick()
     await nextTick()
     assert.equal(requests.length, 0)

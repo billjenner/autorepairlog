@@ -89,7 +89,14 @@ test('predictions use month intervals and query the current service columns', as
       estimateLastServiceDate,
       estimateLastServiceMiles,
     } = await server.ssrLoadModule('/src/utils/rules.js')
+    data.schedule[0].service.push(
+      { service_id: 3, name: 'Inactive', is_active: false },
+      { service_id: 4, name: 'Deferred', is_active: true, is_deferred: true },
+    )
     const [auto] = await predictFutureServices(1, Date.UTC(2025, 0, 1))
+    assert.deepEqual(auto.services.map((service) => service.service_id), [2, 4])
+    assert.equal(auto.services[1].is_deferred, true)
+    data.schedule[0].service.splice(1)
     assert.equal(
       selections.schedule,
       'schedule_id, auto_id, service(service_id, name, service_type, interval_miles, interval_months, last_miles, last_date, is_active, allow_notifications, is_deferred)',

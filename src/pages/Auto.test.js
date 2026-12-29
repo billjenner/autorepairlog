@@ -63,7 +63,7 @@ test('auto editing follows the current profile role', async () => {
     { auto_id: 4, make: 'Template', is_active: true, isTemplate: true },
   ]
   let accessError = null
-  const profile = { profile_id: 10, user_id: 'user', default_auto_id: 1, admin_level: 0 }
+  const profile = { profile_id: 10, user_id: 'user', default_auto_id: 2, admin_level: 0 }
   const stores = {
     auto: reactive({
       auto: rows,
@@ -80,8 +80,12 @@ test('auto editing follows the current profile role', async () => {
     }),
     mileage: { fetchLatestRecord: async () => null },
     profile: reactive({
-      currentProfile: profile,
-      loadCurrentProfile: async () => profile,
+      currentProfile: null,
+      async loadCurrentProfile() {
+        await Promise.resolve()
+        this.currentProfile = profile
+        return this.currentProfile
+      },
       setDefaultAutoIfMissing: async () => profile,
     }),
     users: reactive({ currentUser: { user_id: 'user' } }),
@@ -217,6 +221,18 @@ test('auto editing follows the current profile role', async () => {
     assert.equal(editButton(3).props.disabled, true)
     assert.equal(editButton(4).props.disabled, true)
     const tableRow = (id) => find(root, (node) => node.props?.['data-id'] === id)
+    const highlighted = (id) =>
+      tableRow(id)
+        .children.find((node) => node.type === 'tr-test')
+        .props.class?.includes('bg-secondary')
+    assert.ok(highlighted(2))
+    assert.ok(!highlighted(1))
+    tableRow(1).children.find((node) => node.type === 'tr-test').props.onClick()
+    await nextTick()
+    stores.auto.auto = [...stores.auto.auto]
+    await nextTick()
+    assert.ok(highlighted(1))
+    assert.ok(!highlighted(2))
     assert.equal(tableRow(1).children.filter((node) => node.type === 'tr-test').length, 2)
     assert.ok(find(tableRow(1), (node) => node.type === 'badges-test'))
     assert.equal(tableRow(2).children.filter((node) => node.type === 'tr-test').length, 1)
@@ -243,10 +259,12 @@ test('auto editing follows the current profile role', async () => {
 
     app.unmount()
     accessError = new Error('Permission lookup failed')
+    profile.default_auto_id = 99
     stores.auto.auto = rows
     app = mountApp()
     await new Promise((resolve) => setImmediate(resolve))
     await nextTick()
+    assert.ok(highlighted(1))
     assert.equal(editButton(1).props.disabled, true)
     assert.match(stores.auto.error, /Permission lookup failed/)
   } finally {

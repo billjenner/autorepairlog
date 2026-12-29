@@ -74,7 +74,7 @@ async function load() {
       : []
     const auto = autos.find((item) => String(item.auto_id) === String(props.autoId))
     for (const service of auto?.services || []) {
-      if (!service.next_date) continue
+      if (service.is_deferred || !service.next_date) continue
       const days = daysUntil(service.next_date)
       if (Number.isNaN(days)) continue
       if (days < 0) next.overdue.push(service)

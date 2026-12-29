@@ -659,6 +659,10 @@ async function loadAuto() {
   if (profile?.profile_id) {
     const autos = await autoStore.loadAuto(profile.profile_id)
     if (requestId !== autoLoadRequestId || currentUserId.value !== userId) return
+    const defaultAuto = autos.find(
+      (auto) => auto.is_active && auto.auto_id === profile.default_auto_id,
+    )
+    if (defaultAuto) selectedAutos.value = [defaultAuto]
     try {
       const levels = await fetchAutoAccessLevels(
         supabase,
