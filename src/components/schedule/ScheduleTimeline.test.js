@@ -12,6 +12,7 @@ test('timeline rows open the selected vehicle service, including history without
     next_date: '2030-01-01',
     last_date: '2025-01-01',
     interval_months: 12,
+    is_deferred: true,
   }
   const brakes = { service_id: 1, name: 'Brakes', next_date: '2031-01-01', next_miles: 9000 }
   const logs = [
@@ -126,6 +127,17 @@ test('timeline rows open the selected vehicle service, including history without
       await nextTick()
     }
     await flush()
+    const rowFor = (name) => button(name).parent.parent
+    const assertDeferredRows = () => {
+      assert.match(rowFor('Oil').class, /\bbg-grey-5\b/)
+      assert.match(rowFor('Old oil name').class, /\bbg-grey-5\b/)
+      assert.doesNotMatch(rowFor('Brakes').class, /\bbg-grey-5\b/)
+      assert.doesNotMatch(rowFor('Custom repair').class, /\bbg-grey-5\b/)
+    }
+    assertDeferredRows()
+    nodes().find((node) => node.type === 'th' && node.onClick).onClick()
+    await nextTick()
+    assertDeferredRows()
     await clickButton('Brakes')
     assert.equal(dialog().autoId, 2)
     assert.deepEqual(dialog().services, [brakes])

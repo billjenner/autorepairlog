@@ -34,6 +34,7 @@
             :class="{
               'text-italic': descending,
               'timeline-estimated-row': row.key.startsWith('service-'),
+              'bg-grey-5': row.service?.is_deferred,
             }"
             class="cursor-pointer"
             @click="openService(row)"
@@ -66,6 +67,7 @@
             :class="{
               'text-italic': !descending,
               'timeline-estimated-row': row.key.startsWith('service-'),
+              'bg-grey-5': row.service?.is_deferred,
             }"
             class="cursor-pointer"
             @click="openService(row)"
@@ -271,7 +273,7 @@ watch(() => [props.profileId, props.refreshKey, props.autoId], load, { immediate
   white-space: nowrap;
 }
 
-.timeline-estimated-row > td {
+.timeline-estimated-row:not(.bg-grey-5) > td {
   background-color: #fdfbf2;
 }
 
