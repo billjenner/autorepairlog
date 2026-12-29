@@ -11,7 +11,7 @@
         :key="chart.service_id"
         class="col-12 col-sm-4 col-md-2 column items-center"
       >
-        <div class="text-caption text-center q-mb-sm">
+        <div class="text-caption text-center q-mt-md">
           <button type="button" class="chart-title" @click="openService(chart)">
             <strong>{{ chart.title }}</strong>
           </button>
