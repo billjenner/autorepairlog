@@ -22,6 +22,7 @@ export function uncategorizedServiceOrders(orders, logs) {
         labor: null,
         total_cost: difference / 100,
         invoiceUrl: order.invoiceUrl,
+        notes: order.notes,
         uncategorized: true,
       },
     ]
@@ -46,6 +47,7 @@ export function uncategorizedServiceLogRows(logs, categorizedServiceIds = []) {
       service_date: log.service_date,
       service_miles: log.service_miles,
       total_cost: log.total_cost,
+      notes: log.notes,
       uncategorizedLog: true,
     }))
 }

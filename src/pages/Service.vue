@@ -245,10 +245,14 @@
               Loading uncategorized services...
             </div>
             <div
-              v-else-if="!uncategorizedServices.length"
+              v-else-if="!visibleUncategorizedServices.length"
               class="text-grey-7 q-px-md q-pb-md"
             >
-              No uncategorized services.
+              {{
+                uncategorizedServices.length
+                  ? 'No uncategorized services match your search.'
+                  : 'No uncategorized services.'
+              }}
             </div>
             <q-markup-table v-else flat bordered dense>
               <thead>
@@ -260,7 +264,7 @@
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="row in uncategorizedServices" :key="row.key">
+                <tr v-for="row in visibleUncategorizedServices" :key="row.key">
                   <td class="text-left">
                     <q-btn
                       v-if="row.uncategorizedLog"
@@ -330,6 +334,7 @@ import { useUsersStore } from '@/stores/users'
 import { useProfileStore } from '@/stores/profile'
 import { supabase } from '@/lib/supabase'
 import { fetchAllPages } from '@/utils/fetchAllPages'
+import { notesText } from '@/utils/notesText'
 import {
   uncategorizedServiceLogRows,
   uncategorizedServiceOrders,
@@ -545,7 +550,7 @@ const visibleServices = computed(() => {
     (item) =>
       item.schedule_id === selectedScheduleId.value &&
       (!term ||
-        Object.values(item).some(
+        Object.values({ ...item, notes: notesText(item.notes) }).some(
           (value) =>
             value !== null &&
             typeof value !== 'object' &&
@@ -570,6 +575,26 @@ const uncategorizedServices = computed(() => {
   )
 })
 let uncategorizedRequestId = 0
+
+const visibleUncategorizedServices = computed(() => {
+  const term = (searchText.value || '').trim().toLowerCase()
+  if (!term) return uncategorizedServices.value
+
+  return uncategorizedServices.value.filter((row) =>
+    [
+      row.name,
+      formatDate(row.service_date),
+      row.service_miles,
+      formatMileage(row.service_miles),
+      formatMoney(row.total_cost),
+      notesText(row.notes),
+    ].some((value) =>
+      String(value ?? '')
+        .toLowerCase()
+        .includes(term),
+    ),
+  )
+})
 
 function openUncategorizedHistory(row) {
   const autoId = scheduleOptions.value.find(
@@ -623,7 +648,7 @@ async function loadUncategorizedServices(scheduleId) {
           supabase
             .from('service_log')
             .select(
-              'service_log_id, service_id, service_date, service_miles, name, total_cost, service_order!inner(service_order_id, auto_id, is_active)',
+              'service_log_id, service_id, service_date, service_miles, name, notes, total_cost, service_order!inner(service_order_id, auto_id, is_active)',
             )
             .eq('service_order.auto_id', autoId)
             .eq('service_order.is_active', true),
@@ -633,7 +658,7 @@ async function loadUncategorizedServices(scheduleId) {
         () =>
           supabase
             .from('service_order')
-            .select('service_order_id, service_date, mileage_at_service, total_cost')
+            .select('service_order_id, service_date, mileage_at_service, total_cost, notes')
             .eq('auto_id', autoId)
             .eq('is_active', true),
         'service_order_id',
