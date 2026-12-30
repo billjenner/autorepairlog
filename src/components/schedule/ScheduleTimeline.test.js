@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { createRenderer, h, nextTick, reactive } from 'vue'
 import { compileScript, parse } from '@vue/compiler-sfc'
 import { createServer } from 'vite'
@@ -20,19 +21,27 @@ test('timeline rows open the selected vehicle service, including history without
     { service_log_id: 2, service_id: 1, name: 'Brakes', service_order: { auto_id: 2 } },
     { service_log_id: 3, service_id: 0, name: 'Custom repair', service_order: { auto_id: 1 } },
   ]
+  const orders = [{ service_order_id: 7, auto_id: 1, total_cost: 30 }]
   globalThis.__timelineDialogTest = {
     predict: async () => [
       { auto_id: 1, services: [oil] },
       { auto_id: 2, services: [brakes] },
     ],
     supabase: {
-      from() {
+      from(table) {
         let autoIds = []
         return {
           select() { return this },
           in(field, values) { autoIds = values; return this },
-          async eq() {
-            return { data: logs.filter((log) => autoIds.includes(log.service_order.auto_id)) }
+          eq() { return this },
+          order() { return this },
+          async range() {
+            const rows = table === 'service_log' ? logs : orders
+            return {
+              data: rows.filter((row) =>
+                autoIds.includes(row.service_order?.auto_id ?? row.auto_id),
+              ),
+            }
           },
         }
       },
@@ -46,9 +55,17 @@ test('timeline rows open the selected vehicle service, including history without
       name: 'timeline-dialog-test',
       enforce: 'pre',
       resolveId(id) {
-        if (['@/lib/supabase', '@/utils/rules', '@/components/AutoServiceDueDialog.vue'].includes(id)) {
+        if (
+          [
+            '@/lib/supabase',
+            '@/utils/rules',
+            '@/components/AutoServiceDueDialog.vue',
+            '@/components/ServiceOrderDetailsDialog.vue',
+          ].includes(id)
+        ) {
           return `\0mock:${id}`
         }
+        if (id.startsWith('@/utils/')) return resolve(`src/${id.slice(2)}.js`)
       },
       load(id) {
         if (id.replaceAll('\\', '/').endsWith('/ScheduleTimeline.vue')) {
@@ -60,6 +77,13 @@ test('timeline rows open the selected vehicle service, including history without
         }
         if (id === '\0mock:@/utils/rules') {
           return 'export const predictFutureServices = (...args) => globalThis.__timelineDialogTest.predict(...args)'
+        }
+        if (id === '\0mock:@/components/ServiceOrderDetailsDialog.vue') {
+          return `import { h } from 'vue'
+            export default {
+              props: ['order', 'logs'],
+              render() { return h('order-dialog', { order: this.order, logs: this.logs }) }
+            }`
         }
         if (id === '\0mock:@/components/AutoServiceDueDialog.vue') {
           return `import { h } from 'vue'
@@ -132,7 +156,7 @@ test('timeline rows open the selected vehicle service, including history without
       assert.match(rowFor('Oil').class, /\bbg-grey-5\b/)
       assert.match(rowFor('Old oil name').class, /\bbg-grey-5\b/)
       assert.doesNotMatch(rowFor('Brakes').class, /\bbg-grey-5\b/)
-      assert.doesNotMatch(rowFor('Custom repair').class, /\bbg-grey-5\b/)
+      assert.doesNotMatch(rowFor('Custom repair (uncategorized)').class, /\bbg-grey-5\b/)
     }
     assertDeferredRows()
     nodes().find((node) => node.type === 'th' && node.onClick).onClick()
@@ -148,8 +172,16 @@ test('timeline rows open the selected vehicle service, including history without
     await nextTick()
     assert.equal(dialog().autoId, 1)
     assert.deepEqual(dialog().services, [oil])
-    await clickButton('Custom repair')
+    await clickButton('Custom repair (uncategorized)')
     assert.deepEqual(dialog().services, [{ service_id: 0, name: 'Custom repair' }])
+    await clickButton('Uncategorized (Order #7)')
+    const orderDialog = nodes().find((node) => node.type === 'order-dialog')
+    assert.deepEqual(orderDialog.order, orders[0])
+    assert.deepEqual(orderDialog.logs, [])
+    for (const name of ['Custom repair (uncategorized)', 'Uncategorized (Order #7)']) {
+      assert.match(rowFor(name).class, /\bbg-grey-3\b/)
+    }
+    assert.doesNotMatch(rowFor('Old oil name').class, /\bbg-grey-3\b/)
 
     state.autoId = '2'
     await flush()

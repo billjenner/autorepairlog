@@ -35,6 +35,7 @@
               'text-italic': descending,
               'timeline-estimated-row': row.key.startsWith('service-'),
               'bg-grey-5': row.service?.is_deferred,
+              'bg-grey-3': row.uncategorized,
             }"
             class="cursor-pointer"
             @click="openService(row)"
@@ -68,6 +69,7 @@
               'text-italic': !descending,
               'timeline-estimated-row': row.key.startsWith('service-'),
               'bg-grey-5': row.service?.is_deferred,
+              'bg-grey-3': row.uncategorized,
             }"
             class="cursor-pointer"
             @click="openService(row)"
@@ -98,14 +100,24 @@
       :services="selectedService.services"
       @update:model-value="!$event && (selectedService = null)"
     />
+    <ServiceOrderDetailsDialog
+      v-if="selectedOrder"
+      :model-value="true"
+      :order="selectedOrder.order"
+      :logs="selectedOrder.orderLogs"
+      @update:model-value="!$event && (selectedOrder = null)"
+    />
   </div>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue'
 import AutoServiceDueDialog from '@/components/AutoServiceDueDialog.vue'
+import ServiceOrderDetailsDialog from '@/components/ServiceOrderDetailsDialog.vue'
 import { supabase } from '@/lib/supabase'
+import { fetchAllPages } from '@/utils/fetchAllPages'
 import { predictFutureServices } from '@/utils/rules'
+import { uncategorizedServiceOrders } from '@/utils/uncategorizedServiceOrders'
 
 const props = defineProps({
   profileId: { type: [Number, String], default: null },
@@ -118,6 +130,7 @@ const upcomingRows = ref([])
 const loading = ref(false)
 const descending = ref(true)
 const selectedService = ref(null)
+const selectedOrder = ref(null)
 
 // Rows with no date always sort last; a descending sort also puts predictions above history.
 function sortRows(rows) {
@@ -175,6 +188,10 @@ function formatCost(value) {
 }
 
 function openService(row) {
+  if (row.order) {
+    selectedOrder.value = row
+    return
+  }
   selectedService.value = { autoId: row.autoId, services: [row.service] }
 }
 
@@ -182,6 +199,7 @@ async function load() {
   const currentRequest = ++requestId
   error.value = ''
   selectedService.value = null
+  selectedOrder.value = null
 
   if (!props.profileId) {
     logRows.value = []
@@ -218,16 +236,32 @@ async function load() {
     }
 
     let logs = []
+    let orders = []
     if (autoIds.length) {
-      const { data, error: logError } = await supabase
-        .from('service_log')
-        .select(
-          'service_log_id, service_id, service_date, service_miles, name, service_type, total_cost, service_order!inner(auto_id, is_active)',
-        )
-        .in('service_order.auto_id', autoIds)
-        .eq('service_order.is_active', true)
-      if (logError) throw logError
-      logs = data || []
+      ;[logs, orders] = await Promise.all([
+        fetchAllPages(
+          () =>
+            supabase
+              .from('service_log')
+              .select(
+                'service_log_id, service_id, service_date, service_miles, name, service_type, total_cost, service_order!inner(service_order_id, auto_id, is_active)',
+              )
+              .in('service_order.auto_id', autoIds)
+              .eq('service_order.is_active', true),
+          'service_log_id',
+        ),
+        fetchAllPages(
+          () =>
+            supabase
+              .from('service_order')
+              .select(
+                'service_order_id, auto_id, shop_name, mechanic_name, invoice_number, service_date, mileage_at_service, total_cost, is_complete, invoice_url, notes',
+              )
+              .in('auto_id', autoIds)
+              .eq('is_active', true),
+          'service_order_id',
+        ),
+      ])
     }
 
     const autoLabels = new Map(autos.map((auto) => [auto.auto_id, auto.label]))
@@ -238,9 +272,10 @@ async function load() {
         key: `log-${log.service_log_id}`,
         autoId,
         service: service || { service_id: log.service_id, name: log.name },
+        uncategorized: !service,
         date: log.service_date ? String(log.service_date).slice(0, 10) : null,
         auto: autoLabels.get(autoId) || '',
-        name: log.name || service?.name || '',
+        name: `${log.name || service?.name || ''}${service ? '' : ' (uncategorized)'}`.trim(),
         service_type: log.service_type ?? service?.service_type,
         miles: log.service_miles,
         interval_miles: service?.interval_miles ?? null,
@@ -248,6 +283,27 @@ async function load() {
         cost: log.total_cost,
       }
     })
+
+    const ordersById = new Map(orders.map((order) => [order.service_order_id, order]))
+    for (const row of uncategorizedServiceOrders(orders, logs)) {
+      const order = ordersById.get(row.service_order_id)
+      history.push({
+        key: `log-${row.key}`,
+        autoId: order.auto_id,
+        order,
+        uncategorized: true,
+        orderLogs: logs.filter(
+          (log) => log.service_order?.service_order_id === row.service_order_id,
+        ),
+        date: row.service_date ? String(row.service_date).slice(0, 10) : null,
+        auto: autoLabels.get(order.auto_id) || '',
+        name: row.name,
+        miles: row.service_miles,
+        interval_miles: null,
+        interval_months: null,
+        cost: row.total_cost,
+      })
+    }
 
     if (currentRequest !== requestId) return
     logRows.value = history.sort(byDate)
