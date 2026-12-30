@@ -193,6 +193,18 @@
             table-header-class="bg-accent text-white"
             no-data-label="No service records yet."
           >
+            <template #body-cell-name="props">
+              <q-td :props="props">
+                <q-btn
+                  flat
+                  dense
+                  no-caps
+                  color="primary"
+                  :label="props.value"
+                  @click="openHistory(props.row)"
+                />
+              </q-td>
+            </template>
             <template #body-cell-is_deferred="props">
               <q-td :props="props" :class="{ 'text-negative': props.row.is_deferred }">
                 {{ props.value }}
@@ -260,6 +272,15 @@
 
           <service-details-dialog v-model="detailsOpen" :service="detailsService" />
 
+          <auto-service-due-dialog
+            v-if="historySelection"
+            :model-value="true"
+            :auto-id="historySelection.autoId"
+            label="Service details"
+            :services="historySelection.services"
+            @update:model-value="!$event && (historySelection = null)"
+          />
+
           <q-dialog v-model="confirmDeleteOpen">
             <q-card style="min-width: 320px">
               <q-card-section class="text-h6">Delete service?</q-card-section>
@@ -289,6 +310,7 @@ import { useQuasar } from 'quasar'
 import { useRoute } from 'vue-router'
 import { useAutoEditAccess } from '@/composables/useAutoEditAccess'
 import NotesEditor from '@/components/NotesEditor.vue'
+import AutoServiceDueDialog from '@/components/AutoServiceDueDialog.vue'
 import ServiceDetailsDialog from '@/components/ServiceDetailsDialog.vue'
 import { useServiceStore } from '@/stores/service'
 import { templateAutoLabel } from '@/stores/schedule'
@@ -434,6 +456,29 @@ function predictionFor(service) {
   return predictions.value.get(service.service_id)
 }
 
+const historySelection = ref(null)
+
+function openHistory(service) {
+  const schedule = serviceStore.scheduleOptions.find(
+    (item) => item.schedule_id === service.schedule_id,
+  )
+  if (!schedule) return
+
+  const prediction = predictionFor(service)
+  historySelection.value = {
+    autoId: schedule.auto_id,
+    services: [
+      {
+        ...service,
+        last_date: service.last_date || prediction?.last_date,
+        last_miles: service.last_miles ?? prediction?.last_miles,
+        next_date: prediction?.next_date,
+        next_miles: prediction?.next_miles,
+      },
+    ],
+  }
+}
+
 function isEstimatedLastMiles(service) {
   return service.last_miles == null && predictionFor(service)?.last_miles == null
 }
@@ -502,7 +547,10 @@ const uncategorizedOrders = ref([])
 const uncategorizedLoading = ref(false)
 const uncategorizedError = ref('')
 const uncategorizedServices = computed(() => {
-  const categorizedIds = visibleServices.value.map((service) => Number(service.service_id))
+  // Not visibleServices: searching must not turn categorized logs into uncategorized ones.
+  const categorizedIds = serviceStore.services
+    .filter((service) => service.schedule_id === selectedScheduleId.value)
+    .map((service) => Number(service.service_id))
   return [
     ...uncategorizedServiceLogRows(uncategorizedLogs.value, categorizedIds),
     ...uncategorizedServiceOrders(uncategorizedOrders.value, uncategorizedLogs.value),
