@@ -1,6 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { uncategorizedServiceOrders } from './uncategorizedServiceOrders.js'
+import {
+  uncategorizedServiceLogRows,
+  uncategorizedServiceOrders,
+} from './uncategorizedServiceOrders.js'
 import { fetchAllPages } from './fetchAllPages.js'
 
 test('uncategorized rows reconcile each order against all its service logs in cents', () => {
@@ -40,6 +43,42 @@ test('uncategorized rows reconcile each order against all its service logs in ce
   assert.equal(rows[0].invoiceUrl, 'invoice')
   assert.equal(rows[0].parts, null)
   assert.equal(rows[0].labor, null)
+})
+
+test('custom and unknown service logs appear as uncategorized rows', () => {
+  const logs = [
+    {
+      service_log_id: 22,
+      service_id: 0,
+      name: 'Spark Plugs Wire Set',
+      service_date: '2024-10-26',
+      service_miles: 233175,
+      total_cost: 71.21,
+    },
+    {
+      service_log_id: 23,
+      service_id: 99,
+      name: 'Stale service',
+      service_date: '2024-10-27',
+      service_miles: 233200,
+      total_cost: 20,
+    },
+    {
+      service_log_id: 24,
+      service_id: 5,
+      name: 'Categorized service',
+      total_cost: 10,
+    },
+  ]
+
+  const rows = uncategorizedServiceLogRows(logs, [5])
+  assert.deepEqual(
+    rows.map((row) => [row.name, row.total_cost]),
+    [
+      ['Spark Plugs Wire Set', 71.21],
+      ['Stale service', 20],
+    ],
+  )
 })
 
 test('pagination includes later rows and propagates errors', async () => {

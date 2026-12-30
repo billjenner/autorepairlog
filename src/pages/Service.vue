@@ -220,6 +220,44 @@
             </template>
           </q-table>
 
+          <q-card v-if="selectedScheduleId" flat bordered class="q-mt-md">
+            <div class="text-h6 q-pa-md">Uncategorized services</div>
+            <q-banner
+              v-if="uncategorizedError"
+              class="bg-negative text-white q-mx-md q-mb-md"
+              rounded
+            >
+              {{ uncategorizedError }}
+            </q-banner>
+            <div v-else-if="uncategorizedLoading" class="text-grey-7 q-px-md q-pb-md">
+              Loading uncategorized services...
+            </div>
+            <div
+              v-else-if="!uncategorizedServices.length"
+              class="text-grey-7 q-px-md q-pb-md"
+            >
+              No uncategorized services.
+            </div>
+            <q-markup-table v-else flat bordered dense>
+              <thead>
+                <tr>
+                  <th class="text-left">Service</th>
+                  <th class="text-left">Date</th>
+                  <th class="text-right">Miles</th>
+                  <th class="text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in uncategorizedServices" :key="row.key">
+                  <td class="text-left">{{ row.name }}</td>
+                  <td class="text-left">{{ formatDate(row.service_date) }}</td>
+                  <td class="text-right">{{ formatMileage(row.service_miles) }}</td>
+                  <td class="text-right">{{ formatMoney(row.total_cost) }}</td>
+                </tr>
+              </tbody>
+            </q-markup-table>
+          </q-card>
+
           <service-details-dialog v-model="detailsOpen" :service="detailsService" />
 
           <q-dialog v-model="confirmDeleteOpen">
@@ -257,6 +295,12 @@ import { templateAutoLabel } from '@/stores/schedule'
 import { predictFutureServices } from '@/utils/rules'
 import { useUsersStore } from '@/stores/users'
 import { useProfileStore } from '@/stores/profile'
+import { supabase } from '@/lib/supabase'
+import { fetchAllPages } from '@/utils/fetchAllPages'
+import {
+  uncategorizedServiceLogRows,
+  uncategorizedServiceOrders,
+} from '@/utils/uncategorizedServiceOrders'
 import { notifySuccess } from '../utils/notify'
 
 const $q = useQuasar()
@@ -430,6 +474,7 @@ const scheduleOptions = computed(() =>
   serviceStore.scheduleOptions.map((schedule) => ({
     label: templateAutoLabel(schedule.auto),
     value: schedule.schedule_id,
+    auto_id: schedule.auto_id,
   })),
 )
 const selectedScheduleLabel = computed(() => scheduleLabel(selectedScheduleId.value))
@@ -452,6 +497,77 @@ const visibleServices = computed(() => {
         )),
   )
 })
+const uncategorizedLogs = ref([])
+const uncategorizedOrders = ref([])
+const uncategorizedLoading = ref(false)
+const uncategorizedError = ref('')
+const uncategorizedServices = computed(() => {
+  const categorizedIds = visibleServices.value.map((service) => Number(service.service_id))
+  return [
+    ...uncategorizedServiceLogRows(uncategorizedLogs.value, categorizedIds),
+    ...uncategorizedServiceOrders(uncategorizedOrders.value, uncategorizedLogs.value),
+  ].sort((left, right) =>
+    String(right.service_date || '').localeCompare(String(left.service_date || '')),
+  )
+})
+let uncategorizedRequestId = 0
+
+const formatDate = (value) => (value ? String(value).slice(0, 10) : '—')
+const formatMileage = (value) =>
+  value === null || value === undefined || value === '' ? '—' : Number(value).toLocaleString()
+const formatMoney = (value) => `$${Number(value || 0).toFixed(2)}`
+
+async function loadUncategorizedServices(scheduleId) {
+  const requestId = ++uncategorizedRequestId
+  uncategorizedLogs.value = []
+  uncategorizedOrders.value = []
+  uncategorizedError.value = ''
+  uncategorizedLoading.value = false
+
+  if (!scheduleId) return
+  const schedule = scheduleOptions.value.find((option) => option.value === scheduleId)
+  const autoId = schedule?.auto_id
+  if (!autoId) return
+  if (!supabase) {
+    uncategorizedError.value = 'Supabase client is not configured.'
+    return
+  }
+
+  uncategorizedLoading.value = true
+  try {
+    const [logs, orders] = await Promise.all([
+      fetchAllPages(
+        () =>
+          supabase
+            .from('service_log')
+            .select(
+              'service_log_id, service_id, service_date, service_miles, name, total_cost, service_order!inner(service_order_id, auto_id, is_active)',
+            )
+            .eq('service_order.auto_id', autoId)
+            .eq('service_order.is_active', true),
+        'service_log_id',
+      ),
+      fetchAllPages(
+        () =>
+          supabase
+            .from('service_order')
+            .select('service_order_id, service_date, mileage_at_service, total_cost')
+            .eq('auto_id', autoId)
+            .eq('is_active', true),
+        'service_order_id',
+      ),
+    ])
+    if (requestId !== uncategorizedRequestId) return
+    uncategorizedLogs.value = logs
+    uncategorizedOrders.value = orders
+  } catch (error) {
+    if (requestId !== uncategorizedRequestId) return
+    uncategorizedError.value = error.message || 'Unable to load uncategorized services.'
+  } finally {
+    if (requestId === uncategorizedRequestId) uncategorizedLoading.value = false
+  }
+}
+
 const confirmDeleteOpen = computed({
   get: () => Boolean(pendingDeleteService.value),
   set: (open) => {
@@ -630,6 +746,7 @@ watch(selectedScheduleId, (scheduleId) => {
   if (showForm.value) {
     form.schedule_id = scheduleId
   }
+  loadUncategorizedServices(scheduleId)
 })
 watch(
   scheduleOptions,

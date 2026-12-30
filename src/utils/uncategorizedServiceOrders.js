@@ -27,3 +27,25 @@ export function uncategorizedServiceOrders(orders, logs) {
     ]
   })
 }
+
+export function uncategorizedServiceLogRows(logs, categorizedServiceIds = []) {
+  const ids = new Set(categorizedServiceIds)
+  return logs
+    .filter((log) => {
+      const serviceId = log.service_id
+      return (
+        serviceId === null ||
+        serviceId === undefined ||
+        Number(serviceId) === 0 ||
+        !ids.has(Number(serviceId))
+      )
+    })
+    .map((log) => ({
+      key: `uncategorized-log-${log.service_log_id}`,
+      name: log.name || 'Uncategorized service',
+      service_date: log.service_date,
+      service_miles: log.service_miles,
+      total_cost: log.total_cost,
+      uncategorizedLog: true,
+    }))
+}
