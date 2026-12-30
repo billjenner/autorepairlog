@@ -41,6 +41,9 @@
                         Mileage: {{ formatMileage(log.service_miles) }} · Total:
                         {{ formatMoney(log.total_cost) }}
                       </q-item-label>
+                      <q-item-label caption>
+                        Service type: {{ formatServiceType(log.service_type) }}
+                      </q-item-label>
                     </q-item-section>
                     <q-item-section side>Details</q-item-section>
                   </q-item>
@@ -80,6 +83,8 @@ const formatDate = (value) => (value ? String(value).slice(0, 10) : '—')
 const formatMileage = (value) =>
   value === null || value === undefined || value === '' ? '—' : Number(value).toLocaleString()
 const formatMoney = (value) => `$${Number(value || 0).toFixed(2)}`
+const formatServiceType = (value) =>
+  ({ I: 'Inspect', R: 'Replace', S: 'Service' })[value] || '—'
 const historyFor = (name) =>
   logs.value
     .filter((log) => log.name === name)

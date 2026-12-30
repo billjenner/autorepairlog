@@ -43,6 +43,7 @@
         />
       </q-card-section>
       <q-card-section class="q-pt-none">
+        <div>Service type: {{ formatServiceType(log?.service_type) }}</div>
         <div>Parts: {{ formatMoney(log?.parts) }}</div>
         <div>Labor: {{ formatMoney(log?.labor) }}</div>
         <div>Total: {{ formatMoney(log?.total_cost) }}</div>
@@ -92,6 +93,8 @@ const serviceOrderSearchTerm = computed(
 
 const formatMoney = (value) => `$${Number(value || 0).toFixed(2)}`
 const formatDate = (value) => (value ? String(value).slice(0, 10) : '—')
+const formatServiceType = (value) =>
+  ({ I: 'Inspect', R: 'Replace', S: 'Service' })[value] || '—'
 const formatMileage = (value) =>
   value === null || value === undefined || value === '' ? '—' : Number(value).toLocaleString()
 
