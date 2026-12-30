@@ -555,6 +555,7 @@
             :logs="detailsLogs"
             :loading="detailsLogsLoading"
             :error="detailsLogsError"
+            @view-service-order="searchText = $event"
           />
 
           <q-dialog v-model="confirmDeleteOpen">

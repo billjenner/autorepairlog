@@ -44,6 +44,19 @@
             </tr>
           </tfoot>
         </q-markup-table>
+        <q-btn
+          v-if="order?.auto_id && searchTerm"
+          flat
+          dense
+          color="primary"
+          label="View service order"
+          class="q-mt-sm"
+          :to="{
+            path: '/service-order',
+            query: { autoId: order.auto_id, search: searchTerm },
+          }"
+          @click="viewServiceOrder"
+        />
       </q-card-section>
       <q-card-section class="q-pt-none">
         <div class="text-body2 q-mb-md">Is complete: {{ order?.is_complete ? 'Yes' : 'No' }}</div>
@@ -64,7 +77,7 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import NotesViewer from '@/components/NotesViewer.vue'
 import { useServiceOrderStore } from '@/stores/serviceOrder'
 
@@ -91,10 +104,21 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits(['update:modelValue', 'view-service-order'])
 const serviceOrderStore = useServiceOrderStore()
 const invoiceUrl = ref('')
 let invoiceUrlRequestId = 0
+
+const searchTerm = computed(
+  () =>
+    String(props.order?.invoice_number || '').trim() ||
+    (props.order?.service_date ? String(props.order.service_date).slice(0, 10) : ''),
+)
+
+function viewServiceOrder() {
+  emit('view-service-order', searchTerm.value)
+  emit('update:modelValue', false)
+}
 
 const formatMoney = (value) => `$${Number(value || 0).toFixed(2)}`
 const formatMileage = (value) =>
