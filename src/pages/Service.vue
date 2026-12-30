@@ -261,7 +261,18 @@
               </thead>
               <tbody>
                 <tr v-for="row in uncategorizedServices" :key="row.key">
-                  <td class="text-left">{{ row.name }}</td>
+                  <td class="text-left">
+                    <q-btn
+                      v-if="row.uncategorizedLog"
+                      flat
+                      dense
+                      no-caps
+                      color="primary"
+                      :label="row.name"
+                      @click="openUncategorizedHistory(row)"
+                    />
+                    <template v-else>{{ row.name }}</template>
+                  </td>
                   <td class="text-left">{{ formatDate(row.service_date) }}</td>
                   <td class="text-right">{{ formatMileage(row.service_miles) }}</td>
                   <td class="text-right">{{ formatMoney(row.total_cost) }}</td>
@@ -559,6 +570,29 @@ const uncategorizedServices = computed(() => {
   )
 })
 let uncategorizedRequestId = 0
+
+function openUncategorizedHistory(row) {
+  const autoId = scheduleOptions.value.find(
+    (option) => option.value === selectedScheduleId.value,
+  )?.auto_id
+  if (!autoId) return
+
+  // Rows are sorted newest first, so this is the latest record with this name.
+  const latest = uncategorizedServices.value.find(
+    (item) => item.uncategorizedLog && item.name === row.name,
+  )
+  historySelection.value = {
+    autoId,
+    services: [
+      {
+        service_id: 0,
+        name: row.name,
+        last_date: latest.service_date,
+        last_miles: latest.service_miles,
+      },
+    ],
+  }
+}
 
 const formatDate = (value) => (value ? String(value).slice(0, 10) : '—')
 const formatMileage = (value) =>
