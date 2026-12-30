@@ -121,6 +121,12 @@ test('deferred services appear without charts, including when no usage can be ca
       const props = reactive({ profileId: 1, autoId: 10, scheduleId: 20 })
       const app = renderer.createApp({ render: () => h(RemindersCharts, props) })
       app.component('q-banner', { render: () => null })
+      app.component('q-btn', {
+        props: ['label'],
+        render() {
+          return h('button', this.$attrs, this.label)
+        },
+      })
       app.mount(root)
       await new Promise((resolve) => setImmediate(resolve))
       await nextTick()
@@ -142,7 +148,7 @@ test('deferred services appear without charts, including when no usage can be ca
     let nodes = await render(async (getNodes, props) => {
       const clickTitle = async (name) => {
         const title = getNodes().find(
-          (node) => node.type === 'button' && node.children[0]?.children[0]?.text === name,
+          (node) => node.type === 'button' && node.children[0]?.text === name,
         )
         title.onClick()
         await nextTick()
@@ -166,7 +172,7 @@ test('deferred services appear without charts, including when no usage can be ca
     assert.equal(nodes.filter((node) => node.type === 'pie-chart').length, 1)
     assert.ok(text.some((value) => /^\(\d+%\)$/.test(value)))
     assert.deepEqual(
-      nodes.filter((node) => node.type === 'strong').map((node) => node.children[0].text),
+      nodes.filter((node) => node.type === 'button').map((node) => node.children[0].text),
       ['Oil', 'Inspection', 'Tires'],
     )
     assert.ok(text.includes('Tires'))

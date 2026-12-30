@@ -12,9 +12,14 @@
         class="col-12 col-sm-4 col-md-2 column items-center"
       >
         <div class="text-caption text-center q-mt-md">
-          <button type="button" class="chart-title" @click="openService(chart)">
-            <strong>{{ chart.title }}</strong>
-          </button>
+          <q-btn
+            flat
+            dense
+            no-caps
+            color="primary"
+            :label="chart.title"
+            @click="openService(chart)"
+          />
           <span v-if="!chart.isDeferred"> ({{ chart.percent }}%)</span>
         </div>
         <div v-if="chart.isDeferred" class="text-caption text-grey-7 text-center">
@@ -206,18 +211,3 @@ async function load() {
 watch(() => [props.profileId, props.autoId, props.scheduleId], load, { immediate: true })
 </script>
 
-<style scoped>
-.chart-title {
-  border: 0;
-  padding: 0;
-  background: none;
-  color: inherit;
-  cursor: pointer;
-  font: inherit;
-}
-
-.chart-title:hover,
-.chart-title:focus-visible {
-  text-decoration: underline;
-}
-</style>
