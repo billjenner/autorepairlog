@@ -541,10 +541,6 @@ const scheduleOptions = computed(() =>
 const selectedScheduleLabel = computed(() => scheduleLabel(selectedScheduleId.value))
 const searchText = ref('')
 const uncategorizedLogs = ref([])
-const uncategorizedOrders = ref([])
-const uncategorizedLoading = ref(false)
-const uncategorizedError = ref('')
-let uncategorizedRequestId = 0
 const serviceLogNotesByService = computed(() => {
   const notesByService = new Map()
   for (const log of uncategorizedLogs.value) {
@@ -575,6 +571,9 @@ const visibleServices = computed(() => {
     return item.schedule_id === selectedScheduleId.value && matchesSearch
   })
 })
+const uncategorizedOrders = ref([])
+const uncategorizedLoading = ref(false)
+const uncategorizedError = ref('')
 const uncategorizedServices = computed(() => {
   // Not visibleServices: searching must not turn categorized logs into uncategorized ones.
   const categorizedIds = serviceStore.services
@@ -587,6 +586,7 @@ const uncategorizedServices = computed(() => {
     String(right.service_date || '').localeCompare(String(left.service_date || '')),
   )
 })
+let uncategorizedRequestId = 0
 const visibleUncategorizedServices = computed(() => {
   const term = (searchText.value || '').trim().toLowerCase()
   if (!term) return uncategorizedServices.value
