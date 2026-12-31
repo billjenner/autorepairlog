@@ -43,9 +43,14 @@
             <td class="text-left service-date">{{ row.date || '—' }}</td>
             <td class="text-right service-miles">{{ formatNumber(row.miles) }}</td>
             <td class="text-left">
-              <button type="button" class="timeline-service-button" @click.stop="openService(row)">
-                {{ row.name }}
-              </button>
+              <q-btn
+                flat
+                dense
+                no-caps
+                color="primary"
+                :label="row.name"
+                @click.stop="openService(row)"
+              />
             </td>
             <td class="text-left compact-column">{{ row.service_type || '—' }}</td>
             <td class="text-right compact-column">{{ formatNumber(row.interval_miles) }}</td>
@@ -77,9 +82,14 @@
             <td class="text-left service-date">{{ row.date || '—' }}</td>
             <td class="text-right service-miles">{{ formatNumber(row.miles) }}</td>
             <td class="text-left">
-              <button type="button" class="timeline-service-button" @click.stop="openService(row)">
-                {{ row.name }}
-              </button>
+              <q-btn
+                flat
+                dense
+                no-caps
+                color="primary"
+                :label="row.name"
+                @click.stop="openService(row)"
+              />
             </td>
             <td class="text-left compact-column">{{ row.service_type || '—' }}</td>
             <td class="text-right compact-column">{{ formatNumber(row.interval_miles) }}</td>
@@ -339,18 +349,4 @@ watch(() => [props.profileId, props.refreshKey, props.autoId], load, { immediate
   line-height: 1;
 }
 
-.timeline-service-button {
-  border: 0;
-  padding: 0;
-  background: none;
-  color: inherit;
-  cursor: pointer;
-  font: inherit;
-  text-align: left;
-}
-
-.timeline-service-button:hover,
-.timeline-service-button:focus-visible {
-  text-decoration: underline;
-}
 </style>

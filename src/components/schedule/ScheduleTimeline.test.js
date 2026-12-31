@@ -134,6 +134,20 @@ test('timeline rows open the selected vehicle service, including history without
     app.component('q-markup-table', { render() { return h('table', this.$slots.default?.()) } })
     app.component('q-icon', { render() { return null } })
     app.component('q-banner', { render() { return h('div', this.$slots.default?.()) } })
+    app.component('q-btn', {
+      props: ['label', 'color'],
+      emits: ['click'],
+      render() {
+        return h(
+          'button',
+          {
+            class: this.color === 'primary' ? 'text-primary' : '',
+            onClick: (event) => this.$emit('click', event),
+          },
+          this.label,
+        )
+      },
+    })
     app.mount(root)
     const flush = async () => { await new Promise((done) => setImmediate(done)); await nextTick() }
     const nodes = () => {
@@ -159,6 +173,7 @@ test('timeline rows open the selected vehicle service, including history without
       assert.doesNotMatch(rowFor('Custom repair (uncategorized)').class, /\bbg-grey-5\b/)
     }
     assertDeferredRows()
+    assert.match(button('Brakes').class, /\btext-primary\b/)
     nodes().find((node) => node.type === 'th' && node.onClick).onClick()
     await nextTick()
     assertDeferredRows()
