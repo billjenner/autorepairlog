@@ -540,28 +540,41 @@ const scheduleOptions = computed(() =>
 )
 const selectedScheduleLabel = computed(() => scheduleLabel(selectedScheduleId.value))
 const searchText = ref('')
+const uncategorizedLogs = ref([])
+const uncategorizedOrders = ref([])
+const uncategorizedLoading = ref(false)
+const uncategorizedError = ref('')
+let uncategorizedRequestId = 0
+const serviceLogNotesByService = computed(() => {
+  const notesByService = new Map()
+  for (const log of uncategorizedLogs.value) {
+    if (log.service_id == null) continue
+    const note = notesText(log.notes).toLowerCase()
+    if (!note) continue
+    const serviceId = String(log.service_id)
+    notesByService.set(serviceId, `${notesByService.get(serviceId) || ''} ${note}`.trim())
+  }
+  return notesByService
+})
 const visibleServices = computed(() => {
   if (!selectedScheduleId.value) {
     return []
   }
 
   const term = searchText.value.trim().toLowerCase()
-  return serviceStore.services.filter(
-    (item) =>
-      item.schedule_id === selectedScheduleId.value &&
-      (!term ||
-        Object.values({ ...item, notes: notesText(item.notes) }).some(
-          (value) =>
-            value !== null &&
-            typeof value !== 'object' &&
-            String(value).toLowerCase().includes(term),
-        )),
-  )
+  return serviceStore.services.filter((item) => {
+    const matchesSearch =
+      !term ||
+      Object.values({ ...item, notes: notesText(item.notes) }).some(
+        (value) =>
+          value !== null &&
+          typeof value !== 'object' &&
+          String(value).toLowerCase().includes(term),
+      ) ||
+      (serviceLogNotesByService.value.get(String(item.service_id)) || '').includes(term)
+    return item.schedule_id === selectedScheduleId.value && matchesSearch
+  })
 })
-const uncategorizedLogs = ref([])
-const uncategorizedOrders = ref([])
-const uncategorizedLoading = ref(false)
-const uncategorizedError = ref('')
 const uncategorizedServices = computed(() => {
   // Not visibleServices: searching must not turn categorized logs into uncategorized ones.
   const categorizedIds = serviceStore.services
@@ -574,8 +587,6 @@ const uncategorizedServices = computed(() => {
     String(right.service_date || '').localeCompare(String(left.service_date || '')),
   )
 })
-let uncategorizedRequestId = 0
-
 const visibleUncategorizedServices = computed(() => {
   const term = (searchText.value || '').trim().toLowerCase()
   if (!term) return uncategorizedServices.value
