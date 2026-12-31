@@ -336,6 +336,7 @@ import { supabase } from '@/lib/supabase'
 import { fetchAllPages } from '@/utils/fetchAllPages'
 import { notesText } from '@/utils/notesText'
 import {
+  serviceOrderNoteRows,
   uncategorizedServiceLogRows,
   uncategorizedServiceOrders,
 } from '@/utils/uncategorizedServiceOrders'
@@ -589,9 +590,7 @@ const uncategorizedServices = computed(() => {
 let uncategorizedRequestId = 0
 const visibleUncategorizedServices = computed(() => {
   const term = (searchText.value || '').trim().toLowerCase()
-  if (!term) return uncategorizedServices.value
-
-  return uncategorizedServices.value.filter((row) =>
+  const rows = uncategorizedServices.value.filter((row) =>
     [
       row.name,
       formatDate(row.service_date),
@@ -604,6 +603,16 @@ const visibleUncategorizedServices = computed(() => {
         .toLowerCase()
         .includes(term),
     ),
+  )
+  if (!term) return rows
+
+  const orderIds = new Set(rows.map((row) => row.service_order_id).filter((id) => id != null))
+  const matchingOrderNotes = serviceOrderNoteRows(uncategorizedOrders.value, term).filter(
+    (row) => !orderIds.has(row.service_order_id),
+  )
+
+  return [...rows, ...matchingOrderNotes].sort((left, right) =>
+    String(right.service_date || '').localeCompare(String(left.service_date || '')),
   )
 })
 

@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  serviceOrderNoteRows,
   uncategorizedServiceLogRows,
   uncategorizedServiceOrders,
 } from './uncategorizedServiceOrders.js'
@@ -43,6 +44,32 @@ test('uncategorized rows reconcile each order against all its service logs in ce
   assert.equal(rows[0].invoiceUrl, 'invoice')
   assert.equal(rows[0].parts, null)
   assert.equal(rows[0].labor, null)
+})
+
+test('service order note searches return order-level rows', () => {
+  const orders = [
+    {
+      service_order_id: 26,
+      service_date: '2025-09-11',
+      mileage_at_service: 238500,
+      total_cost: 0,
+      notes: '<p>Test4546</p>',
+    },
+    { service_order_id: 27, notes: 'Other note' },
+  ]
+
+  assert.deepEqual(serviceOrderNoteRows(orders, 'test4546'), [
+    {
+      key: 'service-order-note-26',
+      name: 'Service order #26',
+      service_order_id: 26,
+      service_date: '2025-09-11',
+      service_miles: 238500,
+      total_cost: 0,
+      notes: '<p>Test4546</p>',
+    },
+  ])
+  assert.deepEqual(serviceOrderNoteRows(orders, '   '), [])
 })
 
 test('custom and unknown service logs appear as uncategorized rows', () => {

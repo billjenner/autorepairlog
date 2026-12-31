@@ -235,6 +235,7 @@ import NotesEditor from '@/components/NotesEditor.vue'
 import ServiceLogDetailsDialog from '@/components/ServiceLogDetailsDialog.vue'
 import { useServiceLogStore } from '@/stores/serviceLog'
 import { templateAutoLabel } from '@/stores/schedule'
+import { notesText } from '@/utils/notesText'
 import { useUsersStore } from '@/stores/users'
 import { useProfileStore } from '@/stores/profile'
 import { notifySuccess } from '../utils/notify'
@@ -382,12 +383,13 @@ const selectedOrderLabel = computed(
 const searchText = ref('')
 const visibleLogs = computed(() => {
   const term = searchText.value.trim().toLowerCase()
-  const matchesSearch = (item) =>
-    !term ||
-    Object.values(item).some(
+  const matchesSearch = (item) => {
+    if (!term) return true
+    return [...Object.values(item), notesText(item.service_order?.notes)].some(
       (value) =>
         value !== null && typeof value !== 'object' && String(value).toLowerCase().includes(term),
     )
+  }
 
   if (selectedOrderId.value !== ALL_ORDERS) {
     return serviceLogStore.serviceLogs.filter(

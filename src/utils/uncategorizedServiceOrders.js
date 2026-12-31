@@ -1,4 +1,26 @@
+import { notesText } from './notesText.js'
+
 const cents = (value) => Math.round(Number(value || 0) * 100)
+
+export function serviceOrderNoteRows(orders, searchTerm) {
+  const term = String(searchTerm || '').trim().toLowerCase()
+  if (!term) return []
+
+  return orders.flatMap((order) => {
+    if (!notesText(order.notes).toLowerCase().includes(term)) return []
+    return [
+      {
+        key: `service-order-note-${order.service_order_id}`,
+        name: `Service order #${order.service_order_id}`,
+        service_order_id: order.service_order_id,
+        service_date: order.service_date,
+        service_miles: order.mileage_at_service,
+        total_cost: order.total_cost,
+        notes: order.notes,
+      },
+    ]
+  })
+}
 
 export function uncategorizedServiceOrders(orders, logs) {
   const totals = new Map()
