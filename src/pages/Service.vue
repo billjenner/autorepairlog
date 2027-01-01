@@ -293,6 +293,7 @@
             :auto-id="historySelection.autoId"
             label="Service details"
             :services="historySelection.services"
+            @view-service="applyServiceNavigation"
             @update:model-value="!$event && (historySelection = null)"
           />
 
@@ -429,7 +430,10 @@ const columns = [
       row.last_date
         ? String(row.last_date).slice(0, 10)
         : predictionFor(row)?.last_date || predictionFor(row)?.estimated_last_date,
-    format: (value, row) => (value ? `${isEstimatedLastDate(row) ? '(est) ' : ''}${value}` : '—'),
+    format: (value, row) =>
+      value
+        ? `${isEstimatedLastDate(row) ? '(est) ' : ''}${value}`
+        : '—',
     align: 'right',
     sortable: true,
   },
@@ -437,10 +441,7 @@ const columns = [
     name: 'next_date',
     label: 'Next Service Date',
     field: (row) => predictionFor(row)?.next_date ?? null,
-    format: (value, row) =>
-      value
-        ? `${isEstimatedLastDate(row) ? '(est) ' : ''}${value}`
-        : '—',
+    format: (value, row) => (value ? `${isEstimatedLastDate(row) ? '(est) ' : ''}${value}` : '—'),
     align: 'right',
     sortable: true,
   },
@@ -796,8 +797,8 @@ async function load() {
   })
   await serviceStore.loadServices()
   await loadPredictions(profile?.profile_id)
-  applyRouteSchedule()
-  if (!selectedScheduleId.value && profile?.default_auto_id != null) {
+  applyServiceNavigation(route.query)
+  if (!selectedScheduleId.value && !route.query.autoId && profile?.default_auto_id != null) {
     const defaultSchedule = serviceStore.scheduleOptions.find(
       (schedule) => schedule.auto_id === profile.default_auto_id,
     )
@@ -807,11 +808,24 @@ async function load() {
   }
 }
 
-// Preselect the schedule passed from the Schedule page (?schedule_id=...).
-function applyRouteSchedule() {
-  const routeId = Number(route.query.schedule_id)
+function applyServiceNavigation(query) {
+  if (typeof query.search === 'string') {
+    searchText.value = query.search
+  }
+  const routeId = Number(query.schedule_id)
   if (routeId && scheduleOptions.value.some((option) => option.value === routeId)) {
     selectedScheduleId.value = routeId
+  } else if (query.autoId) {
+    const options = scheduleOptions.value.filter(
+      (option) => String(option.auto_id) === String(query.autoId),
+    )
+    const service = serviceStore.services.find(
+      (item) => String(item.service_id) === String(query.serviceId),
+    )
+    selectedScheduleId.value =
+      options.find((option) => option.value === service?.schedule_id)?.value ??
+      options[0]?.value ??
+      null
   }
 }
 
@@ -888,6 +902,9 @@ watch(
   { immediate: true },
 )
 watch(currentUserId, load)
-watch(() => route.query.schedule_id, applyRouteSchedule)
+watch(
+  () => [route.query.schedule_id, route.query.autoId, route.query.serviceId, route.query.search],
+  () => applyServiceNavigation(route.query),
+)
 onMounted(load)
 </script>

@@ -197,24 +197,38 @@ test('nonempty badges open reusable service details with matching vehicle histor
     assert.match(text(), /No matching service history/)
     assert.doesNotMatch(text(), /2024-02-02/)
 
+    const serviceLink = nodes().find((node) => node.label === 'Oil')
+    assert.deepEqual(serviceLink.to, {
+      path: '/service',
+      query: { autoId: 1, serviceId: 1, search: 'Oil' },
+    })
+    serviceLink.onClick()
+    await nextTick()
+    assert.equal(
+      nodes().some((node) => node.type === 'dialog'),
+      false,
+    )
+    badges[0].onClick()
+    await nextTick()
+
     nodes()
       .find((node) => node.type === 'dialog')
       .onClose()
     await nextTick()
     badges[0].onClick()
     await nextTick()
-    assert.equal(requests[1].autoId, 1)
+    assert.equal(requests[2].autoId, 1)
     state.autoId = 2
     await flush()
     badges = nodes().filter((node) => node.type === 'badge')
     badges[0].onClick()
     await nextTick()
-    assert.equal(requests[2].autoId, 2)
-    requests[1].resolve([{ service_log_id: 3, name: 'Brakes', service_date: '1999-01-01' }])
+    assert.equal(requests[3].autoId, 2)
+    requests[2].resolve([{ service_log_id: 3, name: 'Brakes', service_date: '1999-01-01' }])
     await flush()
     assert.match(text(), /Loading service history/)
     assert.doesNotMatch(text(), /1999-01-01/)
-    requests[2].reject(new Error('History unavailable'))
+    requests[3].reject(new Error('History unavailable'))
     await flush()
     assert.match(text(), /History unavailable/)
     app.unmount()

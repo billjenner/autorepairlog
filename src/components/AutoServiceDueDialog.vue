@@ -10,7 +10,21 @@
         <q-list separator>
           <q-item v-for="service in services" :key="service.service_id" class="q-py-md">
             <q-item-section>
-              <q-item-label class="text-weight-medium">{{ service.name }}</q-item-label>
+              <q-item-label>
+                <q-btn
+                  flat
+                  dense
+                  no-caps
+                  color="primary"
+                  class="text-weight-medium"
+                  :label="service.name"
+                  :to="{
+                    path: '/service',
+                    query: { autoId, serviceId: service.service_id, search: service.name },
+                  }"
+                  @click="viewService(service)"
+                />
+              </q-item-label>
               <q-item-label caption>
                 Due: {{ formatDate(service.next_date) }} · Mileage:
                 {{ formatMileage(service.next_miles) }}
@@ -75,7 +89,7 @@ const props = defineProps({
   label: { type: String, default: 'Services' },
   services: { type: Array, default: () => [] },
 })
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits(['update:modelValue', 'view-service'])
 const logs = ref([])
 const loading = ref(false)
 const error = ref('')
@@ -94,6 +108,15 @@ const historyFor = (name) =>
     .sort((left, right) =>
       String(right.service_date || '').localeCompare(String(left.service_date || '')),
     )
+
+function viewService(service) {
+  emit('view-service', {
+    autoId: props.autoId,
+    serviceId: service.service_id,
+    search: service.name,
+  })
+  emit('update:modelValue', false)
+}
 
 watch(
   () => [props.modelValue, props.autoId, props.services],
