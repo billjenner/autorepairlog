@@ -23,6 +23,9 @@
                 Last service: {{ formatDate(service.last_date) }} ·
                 {{ formatMileage(service.last_miles) }} mi
               </q-item-label>
+              <q-item-label caption>
+                Service type: {{ formatServiceType(service.service_type) }}
+              </q-item-label>
               <div class="text-subtitle2 q-mt-sm">Service history</div>
               <template v-if="!loading && !error">
                 <div v-if="!historyFor(service.name).length" class="text-caption text-grey-7">
