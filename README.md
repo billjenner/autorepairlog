@@ -129,6 +129,14 @@ By combining historical records with mileage-based and calendar-based estimates,
 
 ## Screenshots
 
+### Customize the features you use.
+
+[Customize the features that matter to you: Fuel Log, Service Log, or both.](public/ScreenShots/Profile-preferences.png)
+
+### Share vehicle details with others
+
+[Control who has access to your vehicles. Viewers can view vehicle information, Editors can add and modify information, and Owners have full control, including managing access and removing vehicles](public/ScreenShots/Profile-shareWithOtherUsers.png)
+
 ### Autos and service badges
 
 ![Autos and service badges](public/ScreenShots/AutoAndBadges.jpg)
