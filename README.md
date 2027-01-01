@@ -49,7 +49,9 @@ By combining historical records with mileage-based and calendar-based estimates,
 ### Customize the features you use.
 
 -- Customize the features that matter to you: Fuel Log, Service Log, or both.
-![Customize features](public/ScreenShots/Profile-preferences.png)
+<p align="center">
+  <img src="public/ScreenShots/Profile-preferences.png" alt="Customize features">
+</p>
 
 ### Share vehicle details with others
 
