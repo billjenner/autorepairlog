@@ -24,6 +24,9 @@
                 Parts: {{ formatMoney(log.parts) }} · Labor: {{ formatMoney(log.labor) }} · Total:
                 {{ formatMoney(log.total_cost) }}
               </q-item-label>
+              <q-item-label caption>
+                Service type: {{ formatServiceType(log.service_type) }}
+              </q-item-label>
               <q-item-label v-if="log.notes" caption class="q-mt-sm">
                 {{ log.notes }}
               </q-item-label>
@@ -58,6 +61,8 @@ let requestId = 0
 
 const formatMoney = (value) => `$${Number(value || 0).toFixed(2)}`
 const formatDate = (value) => (value ? String(value).slice(0, 10) : '—')
+const formatServiceType = (value) =>
+  ({ I: 'Inspect', R: 'Replace', S: 'Service' })[value] || '—'
 const formatMileage = (value) =>
   value === null || value === undefined || value === '' ? '—' : Number(value).toLocaleString()
 
