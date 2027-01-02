@@ -18,6 +18,15 @@ By combining historical records with mileage-based and calendar-based estimates,
 
 ## ✨ Features
 
+### 🚘 PWA
+
+AutoRepairLog.com is a Progressive Web App (PWA) that can be installed on virtually any device. Its thick-client architecture handles most application processing locally, minimizing server dependencies and delivering fast, responsive performance.
+
+<p align="center">
+  <img src="public/ScreenShots/PWA-Install.jpg" alt="Install Auto Repair Log as a PWA" width="48%">
+  <img src="public/ScreenShots/PWA-UnInstall.jpg" alt="Uninstall Auto Repair Log as a PWA" width="48%">
+</p>
+
 ### 🚘 Vehicle Management
 
 - Track maintenance and repair history.
@@ -43,7 +52,14 @@ By combining historical records with mileage-based and calendar-based estimates,
 
 ### ⚙️ Profile preferences and sharing
 
-### Customize the features you use.
+#### Share vehicle details with others
+
+- Control who has access to your vehicles. Viewers can view vehicle information, Editors can add and modify information, and Owners have full control, including managing access and removing vehicles
+<p align="center">
+  <img src="public/ScreenShots/Profile-shareWithOtherUsers.png">
+</p>
+
+#### Customize the features you use.
 
 -- Customize the features that matter to you: Fuel Log, Service Log, or both.
 
@@ -51,29 +67,40 @@ By combining historical records with mileage-based and calendar-based estimates,
   <img src="public/ScreenShots/Profile-preferences.png" alt="Customize features">
 </p>
 
-### Share vehicle details with others
+-- Fuel tracking is valuable to automotive enthusiasts and mechanically minded users who monitor miles per gallon (MPG) to evaluate vehicle performance, identify changes in fuel efficiency, and detect potential mechanical issues.
 
-- Control who has access to your vehicles. Viewers can view vehicle information, Editors can add and modify information, and Owners have full control, including managing access and removing vehicles
-<p align="center">
-  <img src="public/ScreenShots/Profile-shareWithOtherUsers.png">
-</p>
+![Fuel tracking history](public/ScreenShots/FuelTracking.jpg)
 
-### Autos and service badges
+#### Service reminders
+
+Service intervals are presented in three different ways across the application, giving users multiple perspectives on upcoming and completed maintenance:
+
+- Dashboard: Visual charts show how much of each service interval has been used and how much remains before the next service is due.
+- Auto Page: Color-coded badges categorize services by urgency: Overdue, Due Within 30 Days, Due Within 90 Days, and Due Within One Year.
+- Schedule Page: A chronological service register displays upcoming maintenance at the top, with the most immediate due dates below, followed by historically completed services at the bottom. This provides a clear overview of both future maintenance needs and past service activity.
+
+#### Dashboard Charts
+
+![Dashboard Charts](public/ScreenShots/ServiceReminders.jpg)
+
+#### Autos and service badges
+
+-- Four color-coded badge categories provide an at-a-glance summary of upcoming and overdue maintenance.
 
 ![Autos and service badges](public/ScreenShots/AutoAndBadges.jpg)
+
+#### Service schedule
+
+-- Chronological Service Register: Displays upcoming services in the top half, ordered by due date, and historically completed services in the bottom half.
+
+![Service schedule](public/ScreenShots/ServiceSchedule.jpg)
 
 ### Auto details
 
 ![Auto details](public/ScreenShots/AutoDetails.jpg)
 
-### Service reminders
-
-![Service reminders](public/ScreenShots/ServiceReminders.jpg)
-
-### Service schedule
-
-![Service schedule](public/ScreenShots/ServiceSchedule.jpg)
-
 ### Cost reports and data exports
+
+-- Generate cost summary reports to track vehicle maintenance and repair expenses, with the ability to export your data in CSV or PDF format.
 
 ![Cost reports and data exports](public/ScreenShots/Reports.jpg)
