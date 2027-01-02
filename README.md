@@ -67,11 +67,13 @@ AutoRepairLog.com is a Progressive Web App (PWA) that can be installed on virtua
   <img src="public/ScreenShots/Profile-preferences.png" alt="Customize features">
 </p>
 
+### Fuel tracking
+
 -- Fuel tracking is valuable to automotive enthusiasts and mechanically minded users who monitor miles per gallon (MPG) to evaluate vehicle performance, identify changes in fuel efficiency, and detect potential mechanical issues.
 
 ![Fuel tracking history](public/ScreenShots/FuelTracking.jpg)
 
-#### Service reminders
+### Service reminders
 
 Service intervals are presented in three different ways across the application, giving users multiple perspectives on upcoming and completed maintenance:
 
