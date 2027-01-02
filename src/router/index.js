@@ -10,7 +10,7 @@ import routes from './routes'
 const defaultSeo = {
   title: 'Auto Repair Log',
   description:
-    'Track your Auto records, manage maintenance and repair schedules all in one organized dashboard. Stay ahead with a clear view of upcoming service needs.",',
+    'Manage vehicle records, track maintenance and repairs, and get automated reminders to stay ahead of upcoming service needs.",',
   image: '/icons/icon-512x512.png',
   type: 'website',
   robots: 'index,follow',
@@ -119,10 +119,7 @@ export default defineRouter(async (/* { store, ssrContext } */) => {
           await profileStore.loadCurrentProfile(userId)
         }
 
-        if (
-          !profileStore.currentProfile ||
-          profileStore.currentProfile.user_id !== userId
-        ) {
+        if (!profileStore.currentProfile || profileStore.currentProfile.user_id !== userId) {
           if (profileStore.isOffline) {
             return { path: '/login', query: { redirect: to.fullPath } }
           }

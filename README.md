@@ -4,7 +4,7 @@
 
 ![Auto Repair Log](public/AutoRepairLog_Screen.jpg)
 
-> **Track your Auto records, manage maintenance and repair schedules all in one organized dashboard. Stay ahead with a clear view of upcoming service needs.**
+> **Manage vehicle records, track maintenance and repairs, and get automated reminders to stay ahead of upcoming service needs.**
 
 Auto Repair Log helps organize maintenance history and estimate future service needs. Estimates depend on the records provided.
 
