@@ -23,9 +23,6 @@ By combining historical records with mileage-based and calendar-based estimates,
 - Track maintenance and repair history.
 - Manage service schedules and recurring maintenance intervals.
 - Record service costs and summarize repair expenses.
-- Each service order entry starts with the selected service's type (or Inspect if unset); the type
-  can be changed for that entry. Deploy
-  [service-log-service-type.sql](src/sql/service-log-service-type.sql) before deploying the app.
 - Access maintenance records for future reference or vehicle resale.
 - Attach invoices or warranty documents to service orders as PDF or image files.
 - Dictate notes in supported browsers using the microphone.
