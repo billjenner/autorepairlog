@@ -22,9 +22,8 @@
         line-height: 1.6;
       "
     >
-      <strong>Auto Repair Log</strong> - makes it easy to manage your vehicle's maintenance,
-      repairs, fuel expenses, mileage, and service history. Keep your automotive records organized
-      in one convenient place, track upcoming maintenance, and stay informed about your vehicle's
+      <strong>Auto Repair Log</strong> - makes it easy to manage your vehicle's manage vehicle
+      records, track maintenance and repairs, and get automated reminders to stay ahead of upcoming
       service needs.
     </h5>
 
